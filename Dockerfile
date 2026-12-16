@@ -1,9 +1,11 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.26-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS builder
 
 WORKDIR /src
 
+ARG TARGETOS
+ARG TARGETARCH
 ARG VERSION=dev
 
 COPY go.mod go.sum ./
@@ -12,7 +14,7 @@ RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 
-RUN CGO_ENABLED=0 go build \
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -trimpath \
     -ldflags "-s -w -X super-sub/internal/server/handler.Version=${VERSION}" \
     -o /out/super-sub ./cmd/super-sub
