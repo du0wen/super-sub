@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -18,21 +19,44 @@ import (
 	"super-sub/internal/producer"
 	"super-sub/internal/profile"
 	"super-sub/internal/server"
+	"super-sub/internal/server/handler"
 	"super-sub/internal/service"
 	"super-sub/internal/store/sqlite"
 )
 
 func main() {
 	var (
-		configPath = flag.String("config", "", "path to YAML config file")
-		mode       = flag.String("mode", "", "server mode: stateless or full")
-		listen     = flag.String("listen", "", "listen host")
-		port       = flag.Int("port", 0, "listen port")
-		webDir     = flag.String("web-dir", "", "optional static web UI directory")
-		dbPath     = flag.String("db", "", "SQLite database path (full mode)")
-		allowPriv  = flag.Bool("allow-private-ip", false, "allow fetcher to access private/local IPs (disables SSRF private IP block)")
+		configPath       = flag.String("config", "", "path to YAML config file")
+		mode             = flag.String("mode", "", "server mode: stateless or full")
+		listen           = flag.String("listen", "", "listen host")
+		port             = flag.Int("port", 0, "listen port")
+		webDir           = flag.String("web-dir", "", "optional static web UI directory")
+		dbPath           = flag.String("db", "", "SQLite database path (full mode)")
+		allowPriv        = flag.Bool("allow-private-ip", false, "allow fetcher to access private/local IPs (disables SSRF private IP block)")
+		showVersion      = flag.Bool("version", false, "print version and exit")
+		showVersionShort = flag.Bool("v", false, "print version and exit (shorthand)")
 	)
+	flag.Usage = func() {
+		out := flag.CommandLine.Output()
+		_, _ = fmt.Fprintf(out, "super-sub %s - Unified proxy subscription manager and converter\n\n", handler.Version)
+		_, _ = fmt.Fprintf(out, "Usage:\n  super-sub [flags]\n  super-sub [version|help]\n\nFlags:\n")
+		flag.PrintDefaults()
+		_, _ = fmt.Fprintf(out, "\nExamples:\n")
+		_, _ = fmt.Fprintf(out, "  super-sub -mode full -port 25500 -web-dir web\n")
+		_, _ = fmt.Fprintf(out, "  super-sub -mode stateless -port 25500 -web-dir web\n")
+		_, _ = fmt.Fprintf(out, "  super-sub -config /data/config.yaml\n")
+	}
 	flag.Parse()
+
+	if *showVersion || *showVersionShort || (flag.NArg() > 0 && strings.EqualFold(flag.Arg(0), "version")) {
+		fmt.Printf("super-sub %s\n", handler.Version)
+		return
+	}
+	if flag.NArg() > 0 && strings.EqualFold(flag.Arg(0), "help") {
+		flag.CommandLine.SetOutput(os.Stdout)
+		flag.Usage()
+		return
+	}
 
 	cfg, err := config.Load(*configPath)
 	if err != nil {
@@ -86,7 +110,7 @@ func main() {
 	defer stop()
 
 	go func() {
-		logger.Info("starting super-sub", "addr", cfg.Addr(), "mode", cfg.Mode)
+		logger.Info("starting super-sub", "version", handler.Version, "addr", cfg.Addr(), "mode", cfg.Mode)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("http server error", "err", err)
 			os.Exit(1)

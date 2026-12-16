@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Multi-ruleset binding (`ruleset_ids`) per policy group in routing profiles (supported in both `inline` and `provider` modes).
 - Optional "Save rulesets to library" (`save_rulesets`) when importing profiles, automatically deduplicating remote rulesets by URL and merging consecutive refs targeting the same policy group.
 - One-click Quantumult X import link in share distribution modal.
+- CLI version (`-v`, `--version`, `version`) and structured help (`-h`, `--help`, `help`) output.
 
 ### Changed
 - Unified UI copy ("添加规则集", "导入方案") and added `Content-Disposition` filename header (using share name) on `/s/{token}` responses.
