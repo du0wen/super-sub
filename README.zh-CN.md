@@ -69,11 +69,14 @@ make run-stateless  # go run ./cmd/super-sub -mode stateless -web-dir web
 ### Docker / Docker Compose 部署
 
 ```bash
-# 使用 Docker Compose 启动（SQLite 数据持久化到 ./data）
-docker compose up -d --build
+# 直接拉取 GHCR 多架构镜像运行（main 分支最新构建可使用 :edge 标签）
+docker run -d --name super-sub -p 25500:25500 -v "$(pwd)/data:/data" ghcr.io/du0wen/super-sub:latest
+
+# 或使用 Docker Compose 启动（SQLite 数据持久化到 ./data）
+docker compose up -d
 ```
 
-或直接使用 `docker` 构建并运行：
+或从本地源码构建镜像：
 
 ```bash
 docker build -t super-sub:latest .
@@ -160,3 +163,16 @@ make tidy       # 整理 Go 模块依赖
 - **安全政策**：请参阅 [SECURITY.md](SECURITY.md) 了解内置安全防护与漏洞私密报告方式。
 - **更新日志**：请参阅 [CHANGELOG.md](CHANGELOG.md) 查看版本变更记录。
 - **开源协议**：基于 [MIT License](LICENSE) 开源。
+
+## 项目文档
+
+| 编号 | 文档 | 说明 |
+| :--- | :--- | :--- |
+| 01 | [系统架构与设计](doc/01-architecture.zh-CN.md) | 分层架构、双运行模式、IR 模型、拉取器与 SQLite 表结构 |
+| 02 | [功能清单与协议兼容矩阵](doc/02-features.zh-CN.md) | 完整功能清单、协议支持矩阵与 User-Agent 自动识别 |
+| 03 | [节点处理流水线与脚本开发指南](doc/03-pipeline-and-scripts.zh-CN.md) | 内置处理步骤顺序与 `goja` JS `operator(proxies, args)` 指南 |
+| 04 | [规则集、规则方案与基础模板](doc/04-rules-profiles-and-templates.zh-CN.md) | 规则合并、第三方配置导入与 Pongo2 模板渲染 |
+| 05 | [HTTP 接口参考](doc/05-api-reference.zh-CN.md) | 系统、`/convert/*`、`/s/{token}/*` 与 `/api/v1/*` 接口说明 |
+| 06 | [部署与配置指南](doc/06-deployment-and-configuration.zh-CN.md) | Docker、`systemd`、反向代理、配置项与命令行参数 |
+| 07 | [Web 控制台使用指南](doc/07-web-console-guide.zh-CN.md) | 各页面功能说明、领域边界与后端鉴权设置 |
+| 08 | [二次开发与扩展指南](doc/08-development-and-extension.zh-CN.md) | 扩展解析器、输出器、流水线步骤与 Web 页面 |

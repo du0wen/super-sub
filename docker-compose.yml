@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: super-sub:latest
+    image: ghcr.io/du0wen/super-sub:latest
     container_name: super-sub
     restart: unless-stopped
     ports:

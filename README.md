@@ -69,11 +69,14 @@ Once started, open `http://127.0.0.1:25500` in your browser to access the Web Co
 ### Docker & Docker Compose
 
 ```bash
-# Start with Docker Compose (persists SQLite data to ./data)
-docker compose up -d --build
+# Pull & run the multi-arch image from GHCR (use :edge for main branch builds)
+docker run -d --name super-sub -p 25500:25500 -v "$(pwd)/data:/data" ghcr.io/du0wen/super-sub:latest
+
+# Or start with Docker Compose (persists SQLite data to ./data)
+docker compose up -d
 ```
 
-Or build and run with `docker` directly:
+Or build locally from source:
 
 ```bash
 docker build -t super-sub:latest .
@@ -160,3 +163,16 @@ make tidy       # Tidy Go module dependencies
 - **Security**: See [SECURITY.md](SECURITY.md) for security controls and how to report vulnerabilities privately.
 - **Changelog**: See [CHANGELOG.md](CHANGELOG.md) for notable changes.
 - **License**: Released under the [MIT License](LICENSE).
+
+## Documentation
+
+| # | Document | Description |
+| :--- | :--- | :--- |
+| 01 | [System Architecture & Design](doc/01-architecture.md) | Layered architecture, dual modes, IR, fetcher, SQLite schema |
+| 02 | [Feature List & Compatibility Matrix](doc/02-features.md) | Feature checklist, protocol matrix, UA auto-detection |
+| 03 | [Node Processing Pipeline & Scripting](doc/03-pipeline-and-scripts.md) | Built-in pipeline steps and `goja` JS `operator(proxies, args)` guide |
+| 04 | [Rulesets, Rule Profiles & Base Templates](doc/04-rules-profiles-and-templates.md) | Ruleset merging, third-party imports, Pongo2 rendering |
+| 05 | [HTTP API Reference](doc/05-api-reference.md) | System, `/convert/*`, `/s/{token}/*`, and `/api/v1/*` endpoints |
+| 06 | [Deployment & Configuration Guide](doc/06-deployment-and-configuration.md) | Docker, `systemd`, reverse proxy, config & CLI flags |
+| 07 | [Web Console User Guide](doc/07-web-console-guide.md) | Console pages, domain separation, and backend token setup |
+| 08 | [Developer & Extension Guide](doc/08-development-and-extension.md) | Extending parsers, producers, pipeline steps, and Web UI |

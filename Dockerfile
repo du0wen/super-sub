@@ -19,6 +19,10 @@ RUN CGO_ENABLED=0 go build \
 
 FROM alpine:3.21
 
+LABEL org.opencontainers.image.source="https://github.com/du0wen/super-sub"
+LABEL org.opencontainers.image.description="A unified proxy subscription manager and converter written in Go"
+LABEL org.opencontainers.image.licenses="MIT"
+
 RUN apk add --no-cache ca-certificates tzdata \
     && addgroup -S supersub \
     && adduser -S -G supersub supersub \
