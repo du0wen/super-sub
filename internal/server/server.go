@@ -85,6 +85,7 @@ func NewRouter(cfg config.Config, convertSvc *service.ConvertService, statefulSv
 			api.Get("/collections/{id}", adminH.GetCollection)
 			api.Put("/collections/{id}", adminH.UpdateCollection)
 			api.Delete("/collections/{id}", adminH.DeleteCollection)
+			api.Post("/collections/{id}/preview", adminH.PreviewCollection)
 
 			api.Get("/operators", adminH.ListOperators)
 			api.Post("/operators", adminH.CreateOperator)

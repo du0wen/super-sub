@@ -225,6 +225,9 @@ export const api = {
         body: JSON.stringify(col),
     }),
     deleteCollection: (id) => request('/api/v1/collections/' + id, { method: 'DELETE' }),
+    previewCollection: (id) => request(`/api/v1/collections/${id}/preview`, {
+        method: 'POST',
+    }),
     listOperators: () => request('/api/v1/operators'),
     createOperator: (op) => request('/api/v1/operators', {
         method: 'POST',

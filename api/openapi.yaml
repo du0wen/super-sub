@@ -146,6 +146,12 @@ paths:
       summary: Create collection
       security: [{ ApiTokenAuth: [] }]
       responses: { "201": { description: Created } }
+  /api/v1/collections/{id}/preview:
+    post:
+      summary: Preview collection nodes after aggregation and operators
+      security: [{ ApiTokenAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Preview result } }
   /api/v1/operators:
     get:
       summary: List saved operators

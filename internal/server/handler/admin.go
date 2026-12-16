@@ -164,6 +164,15 @@ func (h *AdminHandler) DeleteCollection(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, map[string]string{"status": "deleted"})
 }
 
+func (h *AdminHandler) PreviewCollection(w http.ResponseWriter, r *http.Request) {
+	res, err := h.svc.PreviewCollection(r.Context(), chi.URLParam(r, "id"))
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
 // --- Operators ---
 
 func (h *AdminHandler) ListOperators(w http.ResponseWriter, r *http.Request) {
@@ -355,16 +364,17 @@ func (h *AdminHandler) DeleteProfile(w http.ResponseWriter, r *http.Request) {
 
 func (h *AdminHandler) ImportProfile(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name    string `json:"name"`
-		Content string `json:"content"`
-		URL     string `json:"url"`
-		Format  string `json:"format"`
+		Name         string `json:"name"`
+		Content      string `json:"content"`
+		URL          string `json:"url"`
+		Format       string `json:"format"`
+		SaveRulesets bool   `json:"save_rulesets"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	created, err := h.svc.ImportProfile(r.Context(), body.Name, body.Content, body.URL, body.Format)
+	created, err := h.svc.ImportProfile(r.Context(), body.Name, body.Content, body.URL, body.Format, body.SaveRulesets)
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -374,15 +384,16 @@ func (h *AdminHandler) ImportProfile(w http.ResponseWriter, r *http.Request) {
 
 func (h *AdminHandler) ImportACL4SSR(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name    string `json:"name"`
-		Content string `json:"content"`
-		URL     string `json:"url"`
+		Name         string `json:"name"`
+		Content      string `json:"content"`
+		URL          string `json:"url"`
+		SaveRulesets bool   `json:"save_rulesets"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
-	created, err := h.svc.ImportACL4SSRProfile(r.Context(), body.Name, body.Content, body.URL)
+	created, err := h.svc.ImportProfile(r.Context(), body.Name, body.Content, body.URL, "acl4ssr", body.SaveRulesets)
 	if err != nil {
 		writeErr(w, err)
 		return

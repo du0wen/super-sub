@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/go-chi/chi/v5"
 
@@ -59,6 +60,13 @@ func (h *ShareHandler) serveResolved(w http.ResponseWriter, r *http.Request, lis
 
 	if res.SubInfo.HasData {
 		w.Header().Set("Subscription-Userinfo", res.SubInfo.FormatHeader())
+	}
+	filename := q.Get("filename")
+	if filename == "" {
+		filename = res.Filename
+	}
+	if filename != "" {
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename*=UTF-8''%s", url.PathEscape(filename)))
 	}
 	w.Header().Set("Content-Type", res.ContentType)
 	w.Header().Set("X-Proxy-Count", fmt.Sprint(res.ProxyCount))

@@ -2,8 +2,8 @@ import { api } from '../core/api.js';
 import { mountProcessingStepsEditor } from '../core/steps.js';
 import { esc } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { openConfirm, openDrawer } from '../core/overlays.js';
-import { renderEmptyState, renderSkeletonGrid, renderStatelessGuard, } from '../core/widgets.js';
+import { openConfirm, openDrawer, openModal } from '../core/overlays.js';
+import { renderEmptyState, renderProtocolBadge, renderSkeletonGrid, renderStatelessGuard, renderTrafficBar, } from '../core/widgets.js';
 export function mountCollectionsPage(container, ctx) {
     const status = ctx.getStatus();
     if (status.online && status.mode === 'stateless') {
@@ -159,6 +159,92 @@ export function mountCollectionsPage(container, ctx) {
             },
         });
     };
+    const openPreview = (col) => {
+        openModal({
+            title: `组合订阅节点预览：${col.name}`,
+            maxWidth: 'max-w-3xl',
+            bodyHtml: `<div class="py-12 text-center text-xs" style="color: var(--text-secondary);">正在聚合上游订阅并执行组合级节点处理...</div>`,
+            onMount: async (body, close) => {
+                try {
+                    const data = await api.previewCollection(col.id);
+                    let filter = '';
+                    const renderRows = () => {
+                        const q = filter.trim().toLowerCase();
+                        const all = data.proxies || [];
+                        const nodes = all.filter((n) => !q ||
+                            n.name.toLowerCase().includes(q) ||
+                            n.type.toLowerCase().includes(q) ||
+                            (n.source || '').toLowerCase().includes(q) ||
+                            n.server.toLowerCase().includes(q));
+                        const countEl = body.querySelector('[data-p-count]');
+                        if (countEl) {
+                            countEl.textContent = `显示 ${nodes.length} / ${all.length}`;
+                        }
+                        const tbody = body.querySelector('[data-p-tbody]');
+                        if (!tbody)
+                            return;
+                        tbody.innerHTML = nodes.length === 0
+                            ? `<tr><td colspan="5" class="py-10 text-center text-xs" style="color: var(--text-muted);">没有匹配的节点</td></tr>`
+                            : nodes
+                                .map((n) => `<tr>
+                            <td>${renderProtocolBadge(n.type)}</td>
+                            <td class="font-medium" style="color: var(--text-primary);">${esc(n.name)}</td>
+                            <td class="text-xs" style="color: var(--text-secondary);">${esc(n.source || '-')}</td>
+                            <td class="mono" style="color: var(--text-secondary);">${esc(n.server)}</td>
+                            <td class="mono text-right tabular-nums" style="color: var(--text-secondary);">${n.port}</td>
+                          </tr>`)
+                                .join('');
+                    };
+                    body.innerHTML = `
+              <div class="space-y-4">
+                <div class="grid gap-3 sm:grid-cols-2">
+                  <div class="rounded-xl border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+                    <div class="text-xs" style="color: var(--text-secondary);">节点处理统计</div>
+                    <div class="mt-1 text-base font-semibold tabular-nums">
+                      聚合 ${data.raw_count} → 输出 <span style="color: var(--accent-cyan);">${data.processed_count}</span>
+                    </div>
+                  </div>
+                  <div class="rounded-xl border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+                    <div class="mb-1 text-xs" style="color: var(--text-secondary);">汇总流量与有效期</div>
+                    ${data.sub_info?.has_data ? renderTrafficBar(data.sub_info) : `<div class="text-xs" style="color: var(--text-muted);">上游未返回 Subscription-Userinfo</div>`}
+                  </div>
+                </div>
+                <div class="flex items-center gap-3">
+                  <div class="relative min-w-0 flex-1">
+                    <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--text-muted);">${icon('search', 'h-3.5 w-3.5')}</span>
+                    <input type="text" data-p-filter placeholder="按节点名称、协议、来源或服务器地址筛选..." value="${esc(filter)}" class="input-base h-9 w-full pl-8 pr-3 text-xs" />
+                  </div>
+                  <span data-p-count class="shrink-0 text-xs font-medium tabular-nums" style="color: var(--text-secondary);"></span>
+                </div>
+                <div class="max-h-[380px] overflow-auto rounded-[10px] border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>协议</th>
+                        <th>节点名称</th>
+                        <th>来源</th>
+                        <th>服务器</th>
+                        <th class="text-right">端口</th>
+                      </tr>
+                    </thead>
+                    <tbody data-p-tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+                    renderRows();
+                    body.querySelector('[data-p-filter]')?.addEventListener('input', (e) => {
+                        filter = e.target.value;
+                        renderRows();
+                    });
+                }
+                catch (err) {
+                    ctx.toast(err instanceof Error ? err.message : '节点预览失败', true);
+                    close();
+                }
+            },
+        });
+    };
     let shellMounted = false;
     const renderShell = () => {
         if (shellMounted)
@@ -219,8 +305,11 @@ export function mountCollectionsPage(container, ctx) {
                     .join('')}
                 </div>
               </div>
-              <div class="mt-4 flex items-center justify-between border-t pt-3" style="border-color: var(--border-subtle);">
-                <button type="button" data-col-share="${esc(col.id)}" class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">${icon('share', 'h-3.5 w-3.5')}<span>生成分享</span></button>
+              <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3" style="border-color: var(--border-subtle);">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-col-prev="${esc(col.id)}" class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">${icon('eye', 'h-3.5 w-3.5')}<span>预览节点</span></button>
+                  <button type="button" data-col-share="${esc(col.id)}" class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">${icon('share', 'h-3.5 w-3.5')}<span>生成分享</span></button>
+                </div>
                 <div class="flex items-center gap-1">
                   <button type="button" data-col-edit="${esc(col.id)}" title="编辑" aria-label="编辑" class="icon-btn focus-ring">${icon('edit', 'h-3.5 w-3.5')}</button>
                   <button type="button" data-col-del="${esc(col.id)}" title="删除" aria-label="删除" class="icon-btn icon-btn-danger focus-ring">${icon('trash', 'h-3.5 w-3.5')}</button>
@@ -229,6 +318,13 @@ export function mountCollectionsPage(container, ctx) {
             </div>`)
                     .join('')}</div>`;
         region.querySelector('[data-empty-new]')?.addEventListener('click', () => openEditor());
+        region.querySelectorAll('[data-col-prev]').forEach((b) => {
+            b.addEventListener('click', () => {
+                const c = cols.find((x) => x.id === b.dataset.colPrev);
+                if (c)
+                    openPreview(c);
+            });
+        });
         region.querySelectorAll('[data-col-share]').forEach((b) => {
             b.addEventListener('click', () => ctx.navigate('shares', { type: 'create-share', resourceType: 'collection', resourceId: b.dataset.colShare }));
         });

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-16
+
+### Added
+- Collection node preview endpoint (`POST /api/v1/collections/{id}/preview`) and preview modal in the Web Console showing node counts, merged traffic info, and upstream source labels.
+- Multi-ruleset binding (`ruleset_ids`) per policy group in routing profiles (supported in both `inline` and `provider` modes).
+- Optional "Save rulesets to library" (`save_rulesets`) when importing profiles, automatically deduplicating remote rulesets by URL and merging consecutive refs targeting the same policy group.
+- One-click Quantumult X import link in share distribution modal.
+
+### Changed
+- Unified UI copy ("添加规则集", "导入方案") and added `Content-Disposition` filename header (using share name) on `/s/{token}` responses.
+- Optimized GitHub Actions workflows with `paths-ignore` for doc-only changes and Buildx GHA caching.
+
+### Fixed
+- Fixed one-click client import links in share modal using the currently selected preview target instead of each client's native target format.
+
 ## [0.1.1] - 2026-12-16
 
 ### Added
@@ -26,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
 
-[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/du0wen/super-sub/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/du0wen/super-sub/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/du0wen/super-sub/releases/tag/v0.1.0

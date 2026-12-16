@@ -313,7 +313,7 @@ export function mountOverviewPage(container, ctx) {
           <button type="button" data-quick-conv class="btn-primary focus-ring inline-flex h-9 items-center gap-2 px-4 text-xs font-medium">${icon('convert', 'h-3.5 w-3.5')}<span>快速转换</span></button>
           <button type="button" data-quick-sub class="btn-secondary focus-ring inline-flex h-9 items-center gap-2 px-4 text-xs font-medium">${icon('plus', 'h-3.5 w-3.5')}<span>添加订阅</span></button>
           <button type="button" data-quick-share class="btn-secondary focus-ring inline-flex h-9 items-center gap-2 px-4 text-xs font-medium">${icon('share', 'h-3.5 w-3.5')}<span>新建分享</span></button>
-          <button type="button" data-quick-acl class="btn-secondary focus-ring inline-flex h-9 items-center gap-2 px-4 text-xs font-medium">${icon('upload', 'h-3.5 w-3.5')}<span>导入第三方规则</span></button>
+          <button type="button" data-quick-acl class="btn-secondary focus-ring inline-flex h-9 items-center gap-2 px-4 text-xs font-medium">${icon('upload', 'h-3.5 w-3.5')}<span>导入方案</span></button>
         </div>
 
         ${isFull

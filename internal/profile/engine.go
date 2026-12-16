@@ -85,14 +85,25 @@ func (e *Engine) Resolve(ctx context.Context, prof model.Profile, proxies []mode
 		resolved.Groups = append(resolved.Groups, rg)
 	}
 
-	if opts.MaxRulesets > 0 && len(prof.Rulesets) > opts.MaxRulesets {
-		return nil, fmt.Errorf("ruleset count %d exceeds max_rulesets (%d)", len(prof.Rulesets), opts.MaxRulesets)
+	totalRulesets := 0
+	for _, ref := range prof.Rulesets {
+		if ids := ref.AllRulesetIDs(); len(ids) > 1 {
+			totalRulesets += len(ids)
+		} else {
+			totalRulesets++
+		}
+	}
+	if opts.MaxRulesets > 0 && totalRulesets > opts.MaxRulesets {
+		return nil, fmt.Errorf("ruleset count %d exceeds max_rulesets (%d)", totalRulesets, opts.MaxRulesets)
 	}
 
+	type providerEntry struct {
+		name string
+		ref  model.RulesetRef
+	}
 	type rsResult struct {
-		rules        []model.Rule
-		providerName string
-		providerRef  model.RulesetRef
+		rules     []model.Rule
+		providers []providerEntry
 	}
 	rsResults := make([]rsResult, len(prof.Rulesets))
 
@@ -100,65 +111,81 @@ func (e *Engine) Resolve(ctx context.Context, prof model.Profile, proxies []mode
 	for i, ref := range prof.Rulesets {
 		i, ref := i, ref
 		g.Go(func() error {
-			if ref.RulesetID != "" {
+			if ids := ref.AllRulesetIDs(); len(ids) > 0 {
 				if opts.RulesetLookup == nil {
-					return fmt.Errorf("ruleset_id %q referenced but no lookup is configured", ref.RulesetID)
+					return fmt.Errorf("ruleset_id %q referenced but no lookup is configured", ids[0])
 				}
-				saved, err := opts.RulesetLookup(gctx, ref.RulesetID)
+				combinedRules, err := parseExtraRules(ref.ExtraRules, ref.Group, ref.NoResolve)
 				if err != nil {
-					return fmt.Errorf("lookup ruleset %q: %w", ref.RulesetID, err)
+					return fmt.Errorf("parse extra_rules for %q: %w", ref.Group, err)
 				}
-				allExtra := append(append([]string(nil), ref.ExtraRules...), saved.ExtraRules...)
-				extraRules, err := parseExtraRules(allExtra, ref.Group, ref.NoResolve)
-				if err != nil {
-					return fmt.Errorf("parse extra_rules for %q: %w", ref.RulesetID, err)
-				}
-				if saved.SourceType == "custom" {
-					fmtName := saved.Format
-					if fmtName == "" {
-						fmtName = "list"
-					}
-					rules, err := ruleset.Parse([]byte(saved.Content), fmtName, ref.Group, ref.NoResolve)
+				var providers []providerEntry
+
+				for idx, rsID := range ids {
+					saved, err := opts.RulesetLookup(gctx, rsID)
 					if err != nil {
-						return fmt.Errorf("parse custom ruleset %q: %w", ref.RulesetID, err)
+						return fmt.Errorf("lookup ruleset %q: %w", rsID, err)
 					}
-					rsResults[i] = rsResult{rules: mergeAndDedupRules(extraRules, rules)}
-					return nil
-				}
-				// Remote saved ruleset
-				remoteRef := ref
-				remoteRef.Source = saved.URL
-				if remoteRef.Format == "" {
-					remoteRef.Format = saved.Format
-				}
-				expand := opts.ExpandRules || strings.EqualFold(remoteRef.Mode, "inline")
-				if !expand {
-					provName := fmt.Sprintf("ruleset_%d", i+1)
-					rsRules := append(extraRules, model.Rule{
-						Type:      "RULE-SET",
-						Value:     provName,
-						Policy:    remoteRef.Group,
-						NoResolve: remoteRef.NoResolve,
+					savedExtra, err := parseExtraRules(saved.ExtraRules, ref.Group, ref.NoResolve)
+					if err != nil {
+						return fmt.Errorf("parse extra_rules for %q: %w", rsID, err)
+					}
+					combinedRules = mergeAndDedupRules(combinedRules, savedExtra)
+
+					if saved.SourceType == "custom" {
+						fmtName := saved.Format
+						if fmtName == "" {
+							fmtName = "list"
+						}
+						rules, err := ruleset.Parse([]byte(saved.Content), fmtName, ref.Group, ref.NoResolve)
+						if err != nil {
+							return fmt.Errorf("parse custom ruleset %q: %w", rsID, err)
+						}
+						combinedRules = mergeAndDedupRules(combinedRules, rules)
+						continue
+					}
+
+					// Remote saved ruleset
+					remoteRef := ref
+					remoteRef.RulesetID = ""
+					remoteRef.RulesetIDs = nil
+					remoteRef.Source = saved.URL
+					if remoteRef.Format == "" {
+						remoteRef.Format = saved.Format
+					}
+					expand := opts.ExpandRules || strings.EqualFold(remoteRef.Mode, "inline")
+					if !expand {
+						provName := fmt.Sprintf("ruleset_%d", i+1)
+						if len(ids) > 1 {
+							provName = fmt.Sprintf("ruleset_%d_%d", i+1, idx+1)
+						}
+						providers = append(providers, providerEntry{name: provName, ref: remoteRef})
+						combinedRules = append(combinedRules, model.Rule{
+							Type:      "RULE-SET",
+							Value:     provName,
+							Policy:    remoteRef.Group,
+							NoResolve: remoteRef.NoResolve,
+						})
+						continue
+					}
+					res, err := e.fetcher.Fetch(gctx, remoteRef.Source, fetcher.FetchOptions{
+						NoCache: opts.NoCache,
+						TTL:     e.rulesetTTL,
 					})
-					rsResults[i] = rsResult{
-						providerName: provName,
-						providerRef:  remoteRef,
-						rules:        rsRules,
+					if err != nil {
+						return fmt.Errorf("fetch ruleset %q: %w", remoteRef.Source, err)
 					}
-					return nil
+					rules, err := ruleset.Parse(res.Body, remoteRef.Format, remoteRef.Group, remoteRef.NoResolve)
+					if err != nil {
+						return fmt.Errorf("parse ruleset %q: %w", remoteRef.Source, err)
+					}
+					combinedRules = mergeAndDedupRules(combinedRules, rules)
 				}
-				res, err := e.fetcher.Fetch(gctx, remoteRef.Source, fetcher.FetchOptions{
-					NoCache: opts.NoCache,
-					TTL:     e.rulesetTTL,
-				})
-				if err != nil {
-					return fmt.Errorf("fetch ruleset %q: %w", remoteRef.Source, err)
+
+				rsResults[i] = rsResult{
+					rules:     combinedRules,
+					providers: providers,
 				}
-				rules, err := ruleset.Parse(res.Body, remoteRef.Format, remoteRef.Group, remoteRef.NoResolve)
-				if err != nil {
-					return fmt.Errorf("parse ruleset %q: %w", remoteRef.Source, err)
-				}
-				rsResults[i] = rsResult{rules: mergeAndDedupRules(extraRules, rules)}
 				return nil
 			}
 
@@ -195,9 +222,8 @@ func (e *Engine) Resolve(ctx context.Context, prof model.Profile, proxies []mode
 					NoResolve: ref.NoResolve,
 				})
 				rsResults[i] = rsResult{
-					providerName: provName,
-					providerRef:  ref,
-					rules:        rsRules,
+					providers: []providerEntry{{name: provName, ref: ref}},
+					rules:     rsRules,
 				}
 				return nil
 			}
@@ -223,8 +249,8 @@ func (e *Engine) Resolve(ctx context.Context, prof model.Profile, proxies []mode
 	}
 
 	for _, r := range rsResults {
-		if r.providerName != "" {
-			resolved.RuleProviders[r.providerName] = r.providerRef
+		for _, p := range r.providers {
+			resolved.RuleProviders[p.name] = p.ref
 		}
 		resolved.Rules = append(resolved.Rules, r.rules...)
 		if opts.MaxRules > 0 && len(resolved.Rules) > opts.MaxRules {

@@ -124,7 +124,7 @@ export function mountRulesetsPage(container, ctx) {
         let extraText = Array.isArray(saved?.extra_rules) ? saved.extra_rules.join('\n') : '';
 
         openDrawer({
-            title: editingId ? '编辑规则集' : '新建规则集',
+            title: editingId ? '编辑规则集' : '添加规则集',
             subtitle: '支持自定义规则条目或托管外部规则集，可在「规则方案」中直接引用',
             footerHtml: `
         <button type="button" data-d-cancel class="btn-secondary h-9 px-4 text-xs font-medium">取消</button>
@@ -366,7 +366,7 @@ export function mountRulesetsPage(container, ctx) {
             </div>
           </div>
           <button type="button" data-new-rs class="btn-primary focus-ring inline-flex h-9 items-center gap-1.5 px-4 text-xs font-medium">
-            ${icon('plus', 'h-3.5 w-3.5')}<span>新建规则集</span>
+            ${icon('plus', 'h-3.5 w-3.5')}<span>添加规则集</span>
           </button>
         </div>
         <div data-list-region></div>
@@ -412,7 +412,7 @@ export function mountRulesetsPage(container, ctx) {
                     title: items.length === 0 ? '尚未创建任何规则集' : '没有匹配的规则集',
                     description: '可维护自定义规则集或远程规则集（支持额外规则合并），并在「规则方案」中直接引入复用。',
                     actionsHtml: items.length === 0
-                        ? `<button type="button" data-empty-new class="btn-primary h-9 px-4 text-xs font-medium">+ 新建第一个规则集</button>`
+                        ? `<button type="button" data-empty-new class="btn-primary h-9 px-4 text-xs font-medium">+ 添加第一个规则集</button>`
                         : '',
                 })
                 : `<div class="grid gap-4 md:grid-cols-2">${filtered

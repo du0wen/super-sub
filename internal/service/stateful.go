@@ -5,6 +5,8 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net/url"
+	"path"
 	"strings"
 	"time"
 
@@ -308,7 +310,8 @@ func (s *StatefulService) DeleteProfile(ctx context.Context, id string) error {
 }
 
 // ImportProfile compiles a third-party profile (Clash/Mihomo YAML, Sing-box JSON, Surge .conf, ACL4SSR .ini, or native YAML/JSON) and persists it.
-func (s *StatefulService) ImportProfile(ctx context.Context, name, rawContent, sourceURL, format string) (store.SavedProfile, error) {
+// When saveRulesets is true, remote rulesets are persisted into the ruleset library (deduplicated by URL) and adjacent refs targeting the same group are merged.
+func (s *StatefulService) ImportProfile(ctx context.Context, name, rawContent, sourceURL, format string, saveRulesets bool) (store.SavedProfile, error) {
 	var content []byte
 	if strings.TrimSpace(sourceURL) != "" {
 		res, err := s.fetcher.Fetch(ctx, sourceURL, fetcher.FetchOptions{})
@@ -330,6 +333,13 @@ func (s *StatefulService) ImportProfile(ctx context.Context, name, rawContent, s
 	if name == "" {
 		name = prof.Name
 	}
+	if saveRulesets {
+		merged, err := s.persistAndMergeImportedRulesets(ctx, prof.Rulesets)
+		if err != nil {
+			return store.SavedProfile{}, err
+		}
+		prof.Rulesets = merged
+	}
 	return s.CreateProfile(ctx, store.SavedProfile{
 		Name:    name,
 		Profile: prof,
@@ -338,7 +348,119 @@ func (s *StatefulService) ImportProfile(ctx context.Context, name, rawContent, s
 
 // ImportACL4SSRProfile compiles an ACL4SSR .ini (from raw text or remote URL) into a native Profile and persists it.
 func (s *StatefulService) ImportACL4SSRProfile(ctx context.Context, name, rawINI, iniURL string) (store.SavedProfile, error) {
-	return s.ImportProfile(ctx, name, rawINI, iniURL, "acl4ssr")
+	return s.ImportProfile(ctx, name, rawINI, iniURL, "acl4ssr", false)
+}
+
+func (s *StatefulService) persistAndMergeImportedRulesets(ctx context.Context, refs []model.RulesetRef) ([]model.RulesetRef, error) {
+	existing, err := s.store.ListRulesets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	urlToID := make(map[string]string, len(existing))
+	usedNames := make(map[string]bool, len(existing))
+	for _, rs := range existing {
+		if rs.Name != "" {
+			usedNames[rs.Name] = true
+		}
+		if rs.SourceType == "remote" && strings.TrimSpace(rs.URL) != "" {
+			urlToID[strings.TrimSpace(rs.URL)] = rs.ID
+		}
+	}
+
+	converted := make([]model.RulesetRef, 0, len(refs))
+	for _, ref := range refs {
+		if len(ref.AllRulesetIDs()) == 0 {
+			src := strings.TrimSpace(ref.Source)
+			lower := strings.ToLower(src)
+			if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+				rsID, ok := urlToID[src]
+				if !ok {
+					rsName := deriveRulesetName(src, ref.Group, usedNames)
+					created, err := s.CreateRuleset(ctx, store.SavedRuleset{
+						Name:       rsName,
+						SourceType: "remote",
+						URL:        src,
+						Format:     ref.Format,
+					})
+					if err != nil {
+						return nil, fmt.Errorf("save imported ruleset %q: %w", src, err)
+					}
+					rsID = created.ID
+					urlToID[src] = rsID
+					usedNames[created.Name] = true
+				}
+				ref.RulesetIDs = []string{rsID}
+				ref.RulesetID = ""
+				ref.Source = ""
+			}
+		}
+		converted = append(converted, ref)
+	}
+
+	merged := make([]model.RulesetRef, 0, len(converted))
+	for _, ref := range converted {
+		ids := ref.AllRulesetIDs()
+		isLibOnly := len(ids) > 0 && strings.TrimSpace(ref.Source) == ""
+		if isLibOnly && len(merged) > 0 {
+			prev := &merged[len(merged)-1]
+			prevIDs := prev.AllRulesetIDs()
+			prevLibOnly := len(prevIDs) > 0 && strings.TrimSpace(prev.Source) == ""
+			if prevLibOnly &&
+				prev.Group == ref.Group &&
+				prev.Mode == ref.Mode &&
+				prev.NoResolve == ref.NoResolve &&
+				prev.Interval == ref.Interval {
+				seen := make(map[string]struct{}, len(prevIDs))
+				combined := make([]string, 0, len(prevIDs)+len(ids))
+				for _, id := range prevIDs {
+					seen[id] = struct{}{}
+					combined = append(combined, id)
+				}
+				for _, id := range ids {
+					if _, ok := seen[id]; !ok {
+						seen[id] = struct{}{}
+						combined = append(combined, id)
+					}
+				}
+				prev.RulesetID = ""
+				prev.RulesetIDs = combined
+				prev.ExtraRules = append(prev.ExtraRules, ref.ExtraRules...)
+				continue
+			}
+		}
+		if len(ids) > 0 {
+			ref.RulesetID = ""
+			ref.RulesetIDs = ids
+		}
+		merged = append(merged, ref)
+	}
+	return merged, nil
+}
+
+func deriveRulesetName(rawURL, group string, used map[string]bool) string {
+	base := ""
+	if u, err := url.Parse(rawURL); err == nil {
+		b := path.Base(u.Path)
+		if b != "" && b != "." && b != "/" {
+			ext := path.Ext(b)
+			switch strings.ToLower(ext) {
+			case ".list", ".yaml", ".yml", ".txt", ".conf", ".json", ".mrs":
+				b = strings.TrimSuffix(b, ext)
+			}
+			base = strings.TrimSpace(b)
+		}
+	}
+	if base == "" {
+		base = strings.TrimSpace(group)
+	}
+	if base == "" {
+		base = "Ruleset"
+	}
+	candidate := base
+	for n := 2; used[candidate]; n++ {
+		candidate = fmt.Sprintf("%s (%d)", base, n)
+	}
+	return candidate
 }
 
 // --- Share Tokens ---
@@ -392,6 +514,76 @@ func (s *StatefulService) PreviewSubscription(ctx context.Context, id string) (P
 	}
 	return PreviewResult{
 		RawCount:       len(rawProxies),
+		ProcessedCount: len(processed),
+		SubInfo:        subInfo,
+		Proxies:        processed,
+	}, nil
+}
+
+func (s *StatefulService) resolveCollectionProxies(ctx context.Context, col store.Collection, noCache bool) (int, []model.Proxy, model.SubscriptionInfo, error) {
+	subResults := make([][]model.Proxy, len(col.SubscriptionIDs))
+	subInfos := make([]model.SubscriptionInfo, len(col.SubscriptionIDs))
+
+	g, gctx := errgroup.WithContext(ctx)
+	for i, subID := range col.SubscriptionIDs {
+		i, subID := i, subID
+		g.Go(func() error {
+			sub, err := s.store.GetSubscription(gctx, subID)
+			if err != nil {
+				return err
+			}
+			raw, si, err := s.fetchAndParseSub(gctx, sub, noCache)
+			if err != nil {
+				return err
+			}
+			chain, err := s.buildOperatorChain(sub.Operators)
+			if err != nil {
+				return err
+			}
+			proc, err := chain.Run(gctx, raw)
+			if err != nil {
+				return err
+			}
+			subResults[i] = proc
+			subInfos[i] = si
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return 0, nil, model.SubscriptionInfo{}, err
+	}
+
+	var merged []model.Proxy
+	var subInfo model.SubscriptionInfo
+	for i := range col.SubscriptionIDs {
+		merged = append(merged, subResults[i]...)
+		subInfo.Merge(subInfos[i])
+	}
+	rawCount := len(merged)
+
+	colChain, err := s.buildOperatorChain(col.Operators)
+	if err != nil {
+		return 0, nil, model.SubscriptionInfo{}, err
+	}
+	processed, err := colChain.Run(ctx, merged)
+	if err != nil {
+		return 0, nil, model.SubscriptionInfo{}, err
+	}
+	return rawCount, processed, subInfo, nil
+}
+
+// PreviewCollection aggregates a collection's subscriptions and runs its collection-level operator pipeline.
+func (s *StatefulService) PreviewCollection(ctx context.Context, id string) (PreviewResult, error) {
+	col, err := s.store.GetCollection(ctx, id)
+	if err != nil {
+		return PreviewResult{}, err
+	}
+	rawCount, processed, subInfo, err := s.resolveCollectionProxies(ctx, col, false)
+	if err != nil {
+		return PreviewResult{}, err
+	}
+	return PreviewResult{
+		RawCount:       rawCount,
 		ProcessedCount: len(processed),
 		SubInfo:        subInfo,
 		Proxies:        processed,
@@ -458,46 +650,7 @@ func (s *StatefulService) ResolveShare(ctx context.Context, tokenStr, targetOver
 		if profileID == "" {
 			profileID = col.ProfileID
 		}
-		subResults := make([][]model.Proxy, len(col.SubscriptionIDs))
-		subInfos := make([]model.SubscriptionInfo, len(col.SubscriptionIDs))
-
-		g, gctx := errgroup.WithContext(ctx)
-		for i, subID := range col.SubscriptionIDs {
-			i, subID := i, subID
-			g.Go(func() error {
-				sub, err := s.store.GetSubscription(gctx, subID)
-				if err != nil {
-					return err
-				}
-				raw, si, err := s.fetchAndParseSub(gctx, sub, noCache)
-				if err != nil {
-					return err
-				}
-				chain, err := s.buildOperatorChain(sub.Operators)
-				if err != nil {
-					return err
-				}
-				proc, err := chain.Run(gctx, raw)
-				if err != nil {
-					return err
-				}
-				subResults[i] = proc
-				subInfos[i] = si
-				return nil
-			})
-		}
-		if err := g.Wait(); err != nil {
-			return ConvertResponse{}, err
-		}
-		for i := range col.SubscriptionIDs {
-			proxies = append(proxies, subResults[i]...)
-			subInfo.Merge(subInfos[i])
-		}
-		colChain, err := s.buildOperatorChain(col.Operators)
-		if err != nil {
-			return ConvertResponse{}, err
-		}
-		proxies, err = colChain.Run(ctx, proxies)
+		_, proxies, subInfo, err = s.resolveCollectionProxies(ctx, col, noCache)
 		if err != nil {
 			return ConvertResponse{}, err
 		}
@@ -535,6 +688,7 @@ func (s *StatefulService) ResolveShare(ctx context.Context, tokenStr, targetOver
 		Body:        body,
 		ContentType: prod.ContentType(),
 		SubInfo:     subInfo,
+		Filename:    strings.TrimSpace(st.Name),
 		ProxyCount:  len(proxies),
 		Target:      prod.Name(),
 	}, nil

@@ -178,16 +178,17 @@ export function mountSharesPage(container, ctx, draftIntent) {
         let overrideTarget = sh.default_target || 'auto';
         let expandRules = true;
         let qrTab = 'config';
-        const buildURL = (kind) => {
+        const buildURL = (kind, target = overrideTarget) => {
             const suffix = kind === 'config' ? '' : `/${kind}`;
             const qs = new URLSearchParams();
-            if (overrideTarget && overrideTarget !== 'auto')
-                qs.set('target', overrideTarget);
+            if (target && target !== 'auto')
+                qs.set('target', target);
             if (kind === 'config' && !expandRules)
                 qs.set('expand', 'false');
             const qStr = qs.toString();
             return absoluteEndpoint(`/s/${sh.token}${suffix}${qStr ? `?${qStr}` : ''}`);
         };
+        const shareLabel = (sh.name || sh.token).trim();
         openModal({
             title: `分发链接与二维码：${sh.name || sh.token}`,
             maxWidth: 'max-w-2xl',
@@ -197,6 +198,14 @@ export function mountSharesPage(container, ctx, draftIntent) {
                     const nodesURL = buildURL('nodes');
                     const rulesURL = buildURL('rules');
                     const qrVal = qrTab === 'config' ? cfgURL : qrTab === 'nodes' ? nodesURL : rulesURL;
+                    const clashURL = buildURL('config', 'mihomo');
+                    const srURL = buildURL('config', 'mixed');
+                    const surgeURL = buildURL('config', 'surge');
+                    const qxURL = buildURL('config', 'quanx');
+                    const qxNodesURL = buildURL('nodes', 'quanx');
+                    const qxHref = sh.profile_id
+                        ? `quantumult-x:///update-configuration?remote-resource=${encodeURIComponent(JSON.stringify({ configuration: qxURL }))}`
+                        : `quantumult-x:///add-resource?remote-resource=${encodeURIComponent(JSON.stringify({ server_remote: [`${qxNodesURL}, tag=${shareLabel}, update-interval=86400, opt-parser=false, enabled=true`] }))}`;
                     body.innerHTML = `
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
@@ -236,10 +245,11 @@ export function mountSharesPage(container, ctx, draftIntent) {
               <div class="flex flex-wrap items-center justify-between gap-4 border-t pt-4" style="border-color: var(--border-subtle);">
                 <div class="space-y-2">
                   <div class="text-xs font-medium" style="color: var(--text-secondary);">客户端一键导入</div>
-                  <div class="grid grid-cols-3 gap-2">
-                    <a href="clash://install-config?url=${encodeURIComponent(cfgURL)}" class="btn-secondary inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Clash / Mihomo</a>
-                    <a href="shadowrocket://add/sub://${utf8ToBase64(cfgURL)}" class="btn-secondary inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket</a>
-                    <a href="surge:///install-config?url=${encodeURIComponent(cfgURL)}" class="btn-secondary inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Surge</a>
+                  <div class="grid grid-cols-2 gap-2">
+                    <a href="clash://install-config?url=${encodeURIComponent(clashURL)}&name=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Clash / Mihomo</a>
+                    <a href="shadowrocket://add/sub://${utf8ToBase64(srURL)}?remark=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket</a>
+                    <a href="surge:///install-config?url=${encodeURIComponent(surgeURL)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Surge</a>
+                    <a href="${qxHref}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Quantumult X</a>
                   </div>
                 </div>
                 <div data-qr-box></div>

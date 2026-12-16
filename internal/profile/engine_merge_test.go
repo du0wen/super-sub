@@ -141,3 +141,74 @@ func TestResolveSavedRulesetIDCustomAndRemote(t *testing.T) {
 		t.Fatalf("unexpected remote rule 3: %+v", res.Rules[3])
 	}
 }
+
+func TestResolveMultipleRulesetIDsInlineAndProvider(t *testing.T) {
+	rsSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/Github.list":
+			_, _ = w.Write([]byte("DOMAIN-SUFFIX,github.com\nDOMAIN-SUFFIX,shared.dev\n"))
+		case "/Docker.list":
+			_, _ = w.Write([]byte("DOMAIN-SUFFIX,docker.io\nDOMAIN-SUFFIX,shared.dev\n"))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer rsSrv.Close()
+
+	cfg := config.Default()
+	cfg.Fetcher.AllowPrivateIP = true
+	fc, err := fetcher.NewClient(cfg.Fetcher, cfg.Cache)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eng := profile.NewEngine(fc, time.Minute)
+
+	savedMap := map[string]profile.SavedRulesetData{
+		"rs-1": {SourceType: "remote", URL: rsSrv.URL + "/Github.list"},
+		"rs-2": {SourceType: "remote", URL: rsSrv.URL + "/Docker.list"},
+		"rs-3": {SourceType: "custom", Content: "DOMAIN-SUFFIX,internal.dev"},
+	}
+
+	prof := model.Profile{
+		Name:   "multi-ruleset-test",
+		Groups: []model.ProxyGroup{{Name: "程序员", Type: "select", Proxies: []string{"DIRECT"}}},
+		Rulesets: []model.RulesetRef{
+			{Group: "程序员", RulesetIDs: []string{"rs-1", "rs-2", "rs-3"}, Mode: "inline"},
+		},
+	}
+
+	inlineRes, err := eng.Resolve(context.Background(), prof, nil, profile.ResolveOptions{
+		ExpandRules: true,
+		RulesetLookup: func(_ context.Context, id string) (profile.SavedRulesetData, error) {
+			return savedMap[id], nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("Resolve inline failed: %v", err)
+	}
+	if len(inlineRes.Rules) != 4 {
+		t.Fatalf("expected 4 deduplicated rules, got %d: %+v", len(inlineRes.Rules), inlineRes.Rules)
+	}
+	for _, r := range inlineRes.Rules {
+		if r.Policy != "程序员" {
+			t.Fatalf("expected policy 程序员, got %+v", r)
+		}
+	}
+
+	prof.Rulesets[0].Mode = "provider"
+	provRes, err := eng.Resolve(context.Background(), prof, nil, profile.ResolveOptions{
+		ExpandRules: false,
+		RulesetLookup: func(_ context.Context, id string) (profile.SavedRulesetData, error) {
+			return savedMap[id], nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("Resolve provider failed: %v", err)
+	}
+	if len(provRes.RuleProviders) != 2 {
+		t.Fatalf("expected 2 rule providers, got %d: %+v", len(provRes.RuleProviders), provRes.RuleProviders)
+	}
+	if len(provRes.Rules) != 3 {
+		t.Fatalf("expected 3 rules (2 RULE-SET + 1 custom), got %d: %+v", len(provRes.Rules), provRes.Rules)
+	}
+}

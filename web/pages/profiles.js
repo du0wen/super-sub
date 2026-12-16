@@ -21,6 +21,21 @@ const DEFAULT_PROFILE = {
     base_templates: {},
 };
 const TEMPLATE_CLIENTS = ['mihomo', 'singbox', 'surge', 'quanx'];
+function getRefRulesetIDs(r) {
+    const out = [];
+    if (r?.ruleset_id)
+        out.push(r.ruleset_id);
+    if (Array.isArray(r?.ruleset_ids)) {
+        for (const id of r.ruleset_ids) {
+            if (id && !out.includes(id))
+                out.push(id);
+        }
+    }
+    return out;
+}
+function isLibraryRef(r) {
+    return Boolean(r?.ruleset_id) || Array.isArray(r?.ruleset_ids);
+}
 function bindDragReorder(containerEl, itemSelector, list, onReordered) {
     if (!containerEl || !Array.isArray(list) || list.length < 2)
         return;
@@ -267,14 +282,16 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                     .map((r, idx) => {
                     const opts = [...new Set([...allTargets, r.group].filter(Boolean))];
                     const extraList = Array.isArray(r.extra_rules) ? r.extra_rules : [];
-                    const linkedRs = r.ruleset_id ? savedRulesets.find((x) => x.id === r.ruleset_id) : null;
+                    const libIDs = getRefRulesetIDs(r);
+                    const libMode = isLibraryRef(r);
+                    const availableToAdd = savedRulesets.filter((rs) => !libIDs.includes(rs.id));
                     return `
                       <div data-r-card="${idx}" class="space-y-2.5 rounded-[10px] border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
                         <div class="flex items-center justify-between">
                           <div class="flex items-center gap-2">
                             <span data-drag-handle title="拖动排序" class="drag-handle">${icon('grip', 'h-3.5 w-3.5')}</span>
                             <span class="text-xs font-semibold tabular-nums">规则集 #${idx + 1}</span>
-                            ${r.ruleset_id ? `<span class="rounded-md px-2 py-0.5 text-[11px] font-medium" style="background-color: rgba(6, 182, 212, 0.14); color: var(--accent-cyan);">规则集库：${esc(linkedRs ? linkedRs.name : r.ruleset_id)}</span>` : ''}
+                            ${libMode ? `<span class="rounded-md px-2 py-0.5 text-[11px] font-medium tabular-nums" style="background-color: rgba(6, 182, 212, 0.14); color: var(--accent-cyan);">已关联 ${libIDs.length} 个规则集</span>` : ''}
                             ${extraList.length > 0 ? `<span class="rounded-md px-2 py-0.5 text-[11px] font-medium tabular-nums" style="background-color: var(--accent-tint); color: var(--accent-primary);">已合并 ${extraList.length} 条</span>` : ''}
                           </div>
                           <div class="flex shrink-0 items-center gap-1">
@@ -283,13 +300,29 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                             <button type="button" data-r-del="${idx}" title="删除规则集" aria-label="删除规则集" class="icon-btn-sm icon-btn-danger focus-ring">${icon('trash', 'h-3.5 w-3.5')}</button>
                           </div>
                         </div>
-                        ${r.ruleset_id
-                        ? `<div class="rounded-[10px] border px-3 py-2 text-xs" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: var(--text-secondary);">
-                            ${linkedRs
-                            ? (linkedRs.source_type === 'remote'
-                                ? `远程规则集：<span class="mono" style="color: var(--text-primary);">${esc(linkedRs.url)}</span>`
-                                : `自定义规则集：已维护 ${(linkedRs.content || '').split('\n').map((s) => s.trim()).filter((s) => s && !s.startsWith('#')).length} 条规则`)
-                            : `引用已保存规则集 (${esc(r.ruleset_id)})`}
+                        ${libMode
+                        ? `<div class="space-y-2 rounded-[10px] border p-3" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                            ${libIDs.length > 0
+                            ? `<div class="flex flex-wrap gap-1.5">
+                                ${libIDs
+                                    .map((rsId) => {
+                                    const found = savedRulesets.find((x) => x.id === rsId);
+                                    const label = found ? found.name : rsId;
+                                    const subHint = found ? (found.source_type === 'remote' ? '远程' : '自定义') : '';
+                                    return `<span class="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);">
+                                        <span>${esc(label)}${subHint ? ` <span style="color: var(--text-muted);">(${subHint})</span>` : ''}</span>
+                                        <button type="button" data-r-rm-rs="${idx}:${esc(rsId)}" title="移除该规则集" aria-label="移除该规则集" class="inline-flex h-4 w-4 items-center justify-center rounded text-xs transition hover:opacity-80" style="color: var(--text-muted);">×</button>
+                                      </span>`;
+                                })
+                                    .join('')}
+                              </div>`
+                            : `<div class="text-xs" style="color: var(--text-muted);">暂未选择规则集，请从下方追加</div>`}
+                            ${availableToAdd.length > 0
+                            ? `<select data-r-add-rs="${idx}" class="input-base h-8 w-full px-2.5 text-xs">
+                                <option value="">+ 追加规则集到此分组...</option>
+                                ${availableToAdd.map((rs) => `<option value="${esc(rs.id)}">${esc(rs.name)} (${rs.source_type === 'remote' ? '远程' : '自定义'})</option>`).join('')}
+                              </select>`
+                            : `<div class="text-[11px]" style="color: var(--text-muted);">规则集库中的所有规则集均已关联</div>`}
                           </div>`
                         : `<div>
                             <label class="mb-1 block text-[11px]" style="color: var(--text-secondary);">规则源 (URL 或内联规则如 GEOIP,CN)</label>
@@ -302,7 +335,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                               ${opts.map((gn) => `<option value="${esc(gn)}" ${r.group === gn ? 'selected' : ''}>${esc(gn)}</option>`).join('')}
                             </select>
                           </div>
-                          ${r.ruleset_id ? '' : `<div>
+                          ${libMode ? '' : `<div>
                             <label class="mb-1 block text-[11px]" style="color: var(--text-secondary);">源格式</label>
                             <select data-r-fmt="${idx}" class="input-base h-8 w-full px-2 text-xs">
                               <option value="" ${!r.format ? 'selected' : ''}>自动 / 内联</option>
@@ -575,11 +608,43 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                     ...(draft.profile.rulesets || []),
                     {
                         group: groupNames[0] || 'DIRECT',
-                        ruleset_id: found.id,
+                        ruleset_ids: [found.id],
                         mode: 'inline',
                     },
                 ];
                 renderEditor();
+            });
+            hostEl.querySelectorAll('[data-r-add-rs]').forEach((sel) => {
+                sel.addEventListener('change', () => {
+                    const idx = Number(sel.dataset.rAddRs);
+                    const rsId = sel.value;
+                    if (!rsId || !draft.profile.rulesets?.[idx])
+                        return;
+                    const item = draft.profile.rulesets[idx];
+                    const nextIDs = getRefRulesetIDs(item);
+                    if (!nextIDs.includes(rsId))
+                        nextIDs.push(rsId);
+                    delete item.ruleset_id;
+                    item.ruleset_ids = nextIDs;
+                    renderEditor();
+                });
+            });
+            hostEl.querySelectorAll('[data-r-rm-rs]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const raw = btn.dataset.rRmRs || '';
+                    const sep = raw.indexOf(':');
+                    if (sep < 0)
+                        return;
+                    const idx = Number(raw.slice(0, sep));
+                    const rsId = raw.slice(sep + 1);
+                    const item = draft.profile.rulesets?.[idx];
+                    if (!item)
+                        return;
+                    const nextIDs = getRefRulesetIDs(item).filter((id) => id !== rsId);
+                    delete item.ruleset_id;
+                    item.ruleset_ids = nextIDs;
+                    renderEditor();
+                });
             });
             hostEl.querySelectorAll('[data-r-up]').forEach((b) => {
                 b.addEventListener('click', () => {
@@ -753,7 +818,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
 
     const openImportModal = () => {
         openModal({
-            title: '导入第三方规则方案',
+            title: '导入方案',
             maxWidth: 'max-w-xl',
             bodyHtml: `
         <div class="space-y-4">
@@ -782,6 +847,13 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
             <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">或直接粘贴配置内容</label>
             <textarea rows="6" data-acl-content placeholder="支持 Clash YAML、Sing-box JSON、Surge .conf 或 ACL4SSR .ini 文本..." class="input-base mono w-full px-3 py-2 text-xs"></textarea>
           </div>
+          <div class="flex items-center justify-between gap-3 rounded-[10px] border px-3.5 py-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+            <div>
+              <div class="text-xs font-medium" style="color: var(--text-primary);">规则集入库</div>
+              <div class="mt-0.5 text-[11px]" style="color: var(--text-secondary);">将方案中的远程规则集自动保存到规则集管理（同地址去重），并合并同策略组条目便于复用</div>
+            </div>
+            <button type="button" role="switch" aria-checked="true" data-acl-save-rs data-checked="true" class="toggle-switch shrink-0 focus-ring"></button>
+          </div>
           <div class="flex justify-end gap-2.5 pt-2">
             <button type="button" data-acl-cancel class="btn-secondary h-9 px-4 text-xs font-medium">取消</button>
             <button type="button" data-acl-ok class="btn-primary h-9 px-4 text-xs font-medium">解析并导入</button>
@@ -789,6 +861,13 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
         </div>
       `,
             onMount: (body, close) => {
+                let saveRulesets = true;
+                const saveRsBtn = body.querySelector('[data-acl-save-rs]');
+                saveRsBtn?.addEventListener('click', () => {
+                    saveRulesets = !saveRulesets;
+                    saveRsBtn.setAttribute('aria-checked', saveRulesets ? 'true' : 'false');
+                    saveRsBtn.dataset.checked = saveRulesets ? 'true' : 'false';
+                });
                 body.querySelector('[data-acl-cancel]')?.addEventListener('click', close);
                 const okBtn = body.querySelector('[data-acl-ok]');
                 okBtn.addEventListener('click', async () => {
@@ -807,8 +886,9 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                             format: aclFmt,
                             url: aclURL.trim() || undefined,
                             content: aclContent.trim() || undefined,
+                            save_rulesets: saveRulesets,
                         });
-                        ctx.toast('第三方规则方案已导入');
+                        ctx.toast(saveRulesets ? '规则方案已导入，远程规则集已同步至规则集管理' : '规则方案已导入');
                         close();
                         await load();
                         openInlineEditor(imported);
@@ -837,7 +917,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
           </div>
           <div class="flex items-center gap-2">
             <button type="button" data-acl-btn class="btn-secondary focus-ring inline-flex h-9 items-center gap-1.5 px-3.5 text-xs font-medium">
-              ${icon('upload', 'h-3.5 w-3.5')}<span>导入第三方规则</span>
+              ${icon('upload', 'h-3.5 w-3.5')}<span>导入方案</span>
             </button>
             <button type="button" data-new-p class="btn-primary focus-ring inline-flex h-9 items-center gap-1.5 px-4 text-xs font-medium">
               ${icon('plus', 'h-3.5 w-3.5')}<span>新建方案</span>
@@ -888,7 +968,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                 title: items.length === 0 ? '暂无规则方案' : '没有匹配的规则方案',
                 description: '规则方案管理策略组、规则集与客户端基础模板。支持一键导入 Clash / Sing-box / Surge / ACL4SSR 等第三方规则，并在「分享链接」中与订阅组合分发。',
                 actionsHtml: items.length === 0
-                    ? `<button type="button" data-empty-acl class="btn-secondary h-9 px-4 text-xs font-medium">导入第三方规则</button><button type="button" data-empty-new class="btn-primary h-9 px-4 text-xs font-medium">+ 新建方案</button>`
+                    ? `<button type="button" data-empty-acl class="btn-secondary h-9 px-4 text-xs font-medium">导入方案</button><button type="button" data-empty-new class="btn-primary h-9 px-4 text-xs font-medium">+ 新建方案</button>`
                     : '',
             });
             region.querySelector('[data-empty-acl]')?.addEventListener('click', openImportModal);
