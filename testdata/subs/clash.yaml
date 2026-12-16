@@ -1,0 +1,20 @@
+proxies:
+  - name: "HK-Clash-SS"
+    type: ss
+    server: 198.51.100.10
+    port: 8388
+    cipher: aes-128-gcm
+    password: secret
+    udp: true
+  - name: "JP-Clash-VLESS"
+    type: vless
+    server: 198.51.100.11
+    port: 443
+    uuid: 11111111-1111-1111-1111-111111111111
+    tls: true
+    servername: jp.example.com
+    network: ws
+    ws-opts:
+      path: /vless
+      headers:
+        Host: jp.example.com

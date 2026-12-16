@@ -1,0 +1,24 @@
+name: "Native-Standard"
+groups:
+  - name: "Proxy"
+    type: select
+    proxies: ["Auto", "HK", "DIRECT"]
+  - name: "Auto"
+    type: url-test
+    filter: ".*"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+  - name: "HK"
+    type: url-test
+    filter: "(?i)(香港|HK)"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+rulesets:
+  - group: "DIRECT"
+    source: "[]GEOIP,CN"
+    format: inline
+    mode: inline
+  - group: "Proxy"
+    source: "[]FINAL"
+    format: inline
+    mode: inline

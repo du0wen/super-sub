@@ -1,0 +1,27 @@
+# Binaries
+bin/
+/super-sub
+*.exe
+
+# Database & local state
+*.db
+*.db-wal
+*.db-shm
+data/
+
+# Environment & local config
+.env
+configs/config.yaml
+.stitch.json
+AGENTS.md
+DESIGN.md
+
+# Frontend build output
+dist/
+web/node_modules/
+web/dist/
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/

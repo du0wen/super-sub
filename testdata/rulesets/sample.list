@@ -1,0 +1,5 @@
+# Sample Surge/ACL4SSR ruleset
+DOMAIN-SUFFIX,openai.com
+DOMAIN,api.github.com
+DOMAIN-KEYWORD,anthropic
+IP-CIDR,198.51.100.0/24,no-resolve

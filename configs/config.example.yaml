@@ -1,0 +1,31 @@
+# super-sub server configuration example
+mode: stateless # stateless | full
+listen: "0.0.0.0"
+port: 25500
+db_path: "./super-sub.db" # SQLite database path (used only in full mode)
+web_dir: "" # Optional path to static Web UI dist directory
+api_token: "" # Optional token protecting management endpoints like /flushcache
+log_level: info # debug | info | warn | error
+
+cors_allowed_origins:
+  - "*"
+
+fetcher:
+  timeout: 15s
+  max_download_size: 10485760 # 10MB
+  allow_private_ip: false
+  proxy_url: "" # Optional upstream HTTP/SOCKS5 proxy URL
+  user_agent: "clash.meta/1.18.0"
+
+cache:
+  enabled: true
+  sub_ttl: 60s
+  ruleset_ttl: 6h
+
+js:
+  enabled: true
+  timeout: 2s
+
+profile:
+  max_rulesets: 64
+  max_rules: 50000

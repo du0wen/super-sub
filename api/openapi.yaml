@@ -1,0 +1,197 @@
+openapi: 3.1.0
+info:
+  title: super-sub API
+  version: 0.1.0
+  description: Unified proxy subscription manager and converter API (Stateless + Stateful).
+servers:
+  - url: http://127.0.0.1:25500
+security: []
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        "200": { description: OK }
+  /version:
+    get:
+      summary: Server version and mode
+      responses:
+        "200": { description: Version string }
+  /convert/config:
+    get:
+      summary: Stateless conversion to full client config (nodes + rules)
+      parameters:
+        - { name: url, in: query, required: true, schema: { type: string } }
+        - { name: target, in: query, schema: { type: string, default: auto } }
+        - { name: config, in: query, schema: { type: string } }
+        - { name: expand, in: query, schema: { type: boolean, default: true } }
+        - { name: ua, in: query, schema: { type: string } }
+        - { name: include, in: query, schema: { type: string } }
+        - { name: exclude, in: query, schema: { type: string } }
+        - { name: rename, in: query, schema: { type: string } }
+        - { name: emoji, in: query, schema: { type: boolean } }
+        - { name: fdn, in: query, schema: { type: boolean } }
+      responses:
+        "200": { description: Converted client configuration }
+  /convert/nodes:
+    get:
+      summary: Stateless conversion to proxy node list only
+      parameters:
+        - { name: url, in: query, required: true, schema: { type: string } }
+        - { name: target, in: query, schema: { type: string, default: auto } }
+        - { name: ua, in: query, schema: { type: string } }
+        - { name: include, in: query, schema: { type: string } }
+        - { name: exclude, in: query, schema: { type: string } }
+        - { name: rename, in: query, schema: { type: string } }
+        - { name: emoji, in: query, schema: { type: boolean } }
+      responses:
+        "200": { description: Converted proxy node list }
+  /convert/rules:
+    get:
+      summary: Stateless ruleset conversion across client formats
+      parameters:
+        - { name: url, in: query, required: true, schema: { type: string } }
+        - { name: target, in: query, schema: { type: string, default: clash } }
+        - { name: format, in: query, schema: { type: string, default: auto } }
+        - { name: group, in: query, schema: { type: string } }
+        - { name: no_resolve, in: query, schema: { type: boolean } }
+      responses:
+        "200": { description: Converted ruleset }
+  /convert/template:
+    post:
+      summary: Render a Jinja2/pongo2 template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [template]
+              properties:
+                template: { type: string }
+                vars: { type: object }
+      responses:
+        "200": { description: Rendered text }
+  /s/{token}:
+    get:
+      summary: Resolve a stateful share link to full config (nodes + rules)
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { name: target, in: query, schema: { type: string } }
+        - { name: expand, in: query, schema: { type: boolean, default: true } }
+      responses:
+        "200": { description: Converted configuration }
+        "404": { description: Share token not found or expired }
+  /s/{token}/nodes:
+    get:
+      summary: Resolve a stateful share link to proxy node list only
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { name: target, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Converted proxy node list }
+        "404": { description: Share token not found or expired }
+  /s/{token}/rules:
+    get:
+      summary: Resolve a stateful share link to bound profile rules only
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string } }
+        - { name: target, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Converted ruleset }
+        "404": { description: Share token not found or expired }
+  /api/v1/cache/flush:
+    post:
+      summary: Flush in-memory fetcher cache
+      security: [{ ApiTokenAuth: [] }]
+      responses:
+        "200": { description: Flushed }
+  /api/v1/subscriptions:
+    get:
+      summary: List subscriptions
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "200": { description: List of subscriptions } }
+    post:
+      summary: Create subscription
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "201": { description: Created } }
+  /api/v1/subscriptions/{id}:
+    get:
+      summary: Get subscription
+      security: [{ ApiTokenAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Subscription } }
+    put:
+      summary: Update subscription
+      security: [{ ApiTokenAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Updated } }
+    delete:
+      summary: Delete subscription
+      security: [{ ApiTokenAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Deleted } }
+  /api/v1/subscriptions/{id}/preview:
+    post:
+      summary: Preview subscription nodes after operators
+      security: [{ ApiTokenAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Preview result } }
+  /api/v1/collections:
+    get:
+      summary: List collections
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "200": { description: List of collections } }
+    post:
+      summary: Create collection
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "201": { description: Created } }
+  /api/v1/operators:
+    get:
+      summary: List saved operators
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "200": { description: List of operators } }
+    post:
+      summary: Create saved operator
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "201": { description: Created } }
+  /api/v1/profiles:
+    get:
+      summary: List saved profiles
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "200": { description: List of profiles } }
+    post:
+      summary: Create saved profile
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "201": { description: Created } }
+  /api/v1/profiles/import:
+    post:
+      summary: Import third-party profile (Clash/Mihomo YAML, Sing-box JSON, Surge, ACL4SSR .ini, or native)
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "201": { description: Imported profile } }
+  /api/v1/profiles/import-acl4ssr:
+    post:
+      summary: Import ACL4SSR .ini into native Profile (alias)
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "201": { description: Imported profile } }
+  /api/v1/shares:
+    get:
+      summary: List share tokens
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "200": { description: List of share tokens } }
+    post:
+      summary: Create share token
+      security: [{ ApiTokenAuth: [] }]
+      responses: { "201": { description: Created } }
+  /api/v1/shares/{id}:
+    delete:
+      summary: Delete share token
+      security: [{ ApiTokenAuth: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Deleted } }
+components:
+  securitySchemes:
+    ApiTokenAuth:
+      type: apiKey
+      in: header
+      name: X-API-Token
