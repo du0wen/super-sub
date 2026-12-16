@@ -128,7 +128,6 @@ curl "http://127.0.0.1:25500/convert/config?target=mihomo&url=ss%3A%2F%2FYWVzLTE
 ├── api/openapi.yaml               # OpenAPI 3.1 接口规范
 ├── cmd/super-sub/main.go          # 程序入口
 ├── configs/config.example.yaml    # YAML 配置示例
-├── docs/web-functional-design.md  # Web 功能设计文档
 ├── internal/
 │   ├── config/                    # 配置加载与命令行参数覆盖
 │   ├── fetcher/                   # 并发 HTTP 拉取器、SSRF 防护与 TTL 缓存

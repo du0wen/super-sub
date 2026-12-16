@@ -15,6 +15,7 @@ configs/config.yaml
 .stitch.json
 AGENTS.md
 DESIGN.md
+docs/web-functional-design.md
 
 # Frontend build output
 dist/

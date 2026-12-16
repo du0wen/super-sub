@@ -128,7 +128,6 @@ curl "http://127.0.0.1:25500/convert/config?target=mihomo&url=ss%3A%2F%2FYWVzLTE
 ├── api/openapi.yaml               # OpenAPI 3.1 specification
 ├── cmd/super-sub/main.go          # Application entrypoint
 ├── configs/config.example.yaml    # Example YAML configuration
-├── docs/web-functional-design.md  # Web functional design specification
 ├── internal/
 │   ├── config/                    # Config loading & CLI overrides
 │   ├── fetcher/                   # Concurrent HTTP fetcher, SSRF guard, TTL cache
