@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-16
+
+### Added
+- Bilingual documentation suite (`doc/` and `docs/`) and automated multi-arch (`linux/amd64`, `linux/arm64`) GHCR Docker image publishing on `main` and release tags.
+
+### Removed
+- Internal `web-functional-design.md` draft from repository.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
@@ -18,5 +26,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
 
-[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/du0wen/super-sub/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/du0wen/super-sub/releases/tag/v0.1.0
