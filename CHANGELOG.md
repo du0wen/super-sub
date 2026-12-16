@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-16
+
+### Fixed
+- Normalize equivalent rule types (`DEST-PORT`/`DST-PORT`, `HOST-WILDCARD`/`DOMAIN-WILDCARD`, `SRC-IP`/`SRC-IP-CIDR`, etc.) and filter unsupported client-specific rule types (such as `URL-REGEX` and `USER-AGENT` for Clash/Mihomo) across Clash/Mihomo, Surge, and Quantumult X outputs.
+
 ## [0.1.2] - 2026-12-16
 
 ### Added
@@ -42,7 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
 
-[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/du0wen/super-sub/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/du0wen/super-sub/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/du0wen/super-sub/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/du0wen/super-sub/releases/tag/v0.1.0
