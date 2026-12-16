@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-16
+
 ### Added
 - Dual operating modes: `stateless` (`/convert/*`) and `full` (SQLite persistence, `/s/{token}/*`, `/api/v1/*`).
 - Multi-protocol parsers for URI lists (`ss`, `ssr`, `vmess`, `vless`, `trojan`, `hysteria2`, etc.), Clash/Mihomo YAML, and Surge configurations.
@@ -15,3 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Ruleset & rule profile engine with third-party profile import (ACL4SSR / Clash / Surge / Sing-box), rule merging, ordered ruleset matching, and Pongo2 base template rendering.
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
+
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/du0wen/super-sub/releases/tag/v0.1.0
