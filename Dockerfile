@@ -1,0 +1,44 @@
+# syntax=docker/dockerfile:1
+
+FROM golang:1.26-alpine AS builder
+
+WORKDIR /src
+
+ARG VERSION=dev
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY cmd ./cmd
+COPY internal ./internal
+
+RUN CGO_ENABLED=0 go build \
+    -trimpath \
+    -ldflags "-s -w -X super-sub/internal/server/handler.Version=${VERSION}" \
+    -o /out/super-sub ./cmd/super-sub
+
+FROM alpine:3.21
+
+RUN apk add --no-cache ca-certificates tzdata \
+    && addgroup -S supersub \
+    && adduser -S -G supersub supersub \
+    && mkdir -p /app /data \
+    && chown -R supersub:supersub /app /data
+
+WORKDIR /app
+
+COPY --from=builder /out/super-sub /app/super-sub
+COPY web /app/web
+COPY api/openapi.yaml /app/api/openapi.yaml
+COPY configs/config.example.yaml /app/configs/config.example.yaml
+
+USER supersub
+
+EXPOSE 25500
+VOLUME ["/data"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:25500/healthz || exit 1
+
+ENTRYPOINT ["/app/super-sub"]
+CMD ["-mode", "full", "-listen", "0.0.0.0", "-port", "25500", "-web-dir", "/app/web", "-db", "/data/super-sub.db"]

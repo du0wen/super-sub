@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build release archives
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          mkdir -p dist
+          targets=(
+            "linux/amd64"
+            "linux/arm64"
+            "darwin/amd64"
+            "darwin/arm64"
+            "windows/amd64"
+          )
+          for target in "${targets[@]}"; do
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+            pkg="super-sub-${VERSION}-${GOOS}-${GOARCH}"
+            stage="dist/${pkg}"
+            mkdir -p "${stage}/api" "${stage}/configs"
+            bin="super-sub"
+            if [ "${GOOS}" = "windows" ]; then
+              bin="super-sub.exe"
+            fi
+            CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" go build \
+              -trimpath \
+              -ldflags "-s -w -X super-sub/internal/server/handler.Version=${VERSION}" \
+              -o "${stage}/${bin}" ./cmd/super-sub
+            cp -R web "${stage}/web"
+            cp api/openapi.yaml "${stage}/api/openapi.yaml"
+            cp configs/config.example.yaml "${stage}/configs/config.example.yaml"
+            cp LICENSE README.md README.zh-CN.md "${stage}/"
+            if [ "${GOOS}" = "windows" ]; then
+              (cd dist && zip -rq "${pkg}.zip" "${pkg}")
+            else
+              tar -C dist -czf "dist/${pkg}.tar.gz" "${pkg}"
+            fi
+            rm -rf "${stage}"
+          done
+          (cd dist && sha256sum *.tar.gz *.zip > checksums.txt)
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt

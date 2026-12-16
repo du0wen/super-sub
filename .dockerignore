@@ -1,0 +1,11 @@
+.git
+.github
+bin
+data
+*.db
+*.db-wal
+*.db-shm
+.stitch.json
+AGENTS.md
+DESIGN.md
+testdata

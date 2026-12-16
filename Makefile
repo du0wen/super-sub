@@ -1,9 +1,14 @@
-.PHONY: build test test-race run-stateless run-full tidy
+.PHONY: build test test-race vet run-stateless run-full tidy
 
 BINARY := bin/super-sub
+VERSION ?= 0.1.0-dev
+LDFLAGS := -s -w -X super-sub/internal/server/handler.Version=$(VERSION)
 
 build:
-	go build -o $(BINARY) ./cmd/super-sub
+	go build -trimpath -ldflags "$(LDFLAGS)" -o $(BINARY) ./cmd/super-sub
+
+vet:
+	go vet ./...
 
 test:
 	go test -v ./...
