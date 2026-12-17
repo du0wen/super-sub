@@ -115,7 +115,7 @@ export function mountSubscriptionsPage(container, ctx, autoOpenCreate = false) {
                 </div>
                 <div>
                   <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">来源类型</label>
-                  <div class="grid grid-cols-2 rounded-[10px] border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                  <div class="grid grid-cols-2 rounded-lg border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                     <button type="button" data-st="remote" class="h-7 rounded-lg text-xs font-medium transition" style="${sourceType === 'remote' ? 'background-color: var(--accent-primary); color: #fff;' : 'color: var(--text-secondary);'}">远程订阅</button>
                     <button type="button" data-st="local" class="h-7 rounded-lg text-xs font-medium transition" style="${sourceType === 'local' ? 'background-color: var(--accent-primary); color: #fff;' : 'color: var(--text-secondary);'}">本地节点</button>
                   </div>
@@ -272,7 +272,7 @@ export function mountSubscriptionsPage(container, ctx, autoOpenCreate = false) {
                   </div>
                   <span data-p-count class="shrink-0 text-xs font-medium tabular-nums" style="color: var(--text-secondary);"></span>
                 </div>
-                <div class="max-h-[380px] overflow-auto rounded-[10px] border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                <div class="max-h-[380px] overflow-auto rounded-lg border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                   <table class="data-table">
                     <thead>
                       <tr>
@@ -313,7 +313,7 @@ export function mountSubscriptionsPage(container, ctx, autoOpenCreate = false) {
               <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--text-muted);">${icon('search', 'h-3.5 w-3.5')}</span>
               <input type="text" data-q-input placeholder="搜索订阅名称或地址..." value="${esc(query)}" class="input-base h-9 w-56 pl-8 pr-3 text-xs sm:w-64" />
             </div>
-            <div class="flex items-center rounded-[10px] border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <div class="flex items-center rounded-lg border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
               ${['all', 'remote', 'local']
             .map((f) => {
             const lbl = f === 'all' ? '全部' : f === 'remote' ? '远程订阅' : '本地节点';

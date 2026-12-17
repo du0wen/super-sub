@@ -2,18 +2,18 @@ import { renderQrSvg } from './qr.js';
 import { esc } from './dom.js';
 import { icon } from './icons.js';
 const PROTOCOL_STYLE = {
-    vless: { bg: 'rgba(99, 102, 241, 0.16)', color: '#818cf8' },
-    vmess: { bg: 'rgba(6, 182, 212, 0.16)', color: '#22d3ee' },
-    trojan: { bg: 'rgba(244, 63, 94, 0.16)', color: '#fb7185' },
-    hy2: { bg: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24' },
-    hysteria2: { bg: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24' },
-    hysteria: { bg: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24' },
-    tuic: { bg: 'rgba(168, 85, 247, 0.16)', color: '#c084fc' },
-    ss: { bg: 'rgba(16, 185, 129, 0.16)', color: '#34d399' },
-    ssr: { bg: 'rgba(16, 185, 129, 0.16)', color: '#34d399' },
-    wireguard: { bg: 'rgba(59, 130, 246, 0.16)', color: '#60a5fa' },
-    snell: { bg: 'rgba(59, 130, 246, 0.16)', color: '#60a5fa' },
-    anytls: { bg: 'rgba(59, 130, 246, 0.16)', color: '#60a5fa' },
+    vless: { bg: 'rgba(99, 102, 241, 0.14)', color: '#818cf8' },
+    vmess: { bg: 'rgba(6, 182, 212, 0.14)', color: '#22d3ee' },
+    trojan: { bg: 'rgba(244, 63, 94, 0.14)', color: '#fb7185' },
+    hy2: { bg: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24' },
+    hysteria2: { bg: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24' },
+    hysteria: { bg: 'rgba(245, 158, 11, 0.14)', color: '#fbbf24' },
+    tuic: { bg: 'rgba(168, 85, 247, 0.14)', color: '#c084fc' },
+    ss: { bg: 'rgba(16, 185, 129, 0.14)', color: '#34d399' },
+    ssr: { bg: 'rgba(16, 185, 129, 0.14)', color: '#34d399' },
+    wireguard: { bg: 'rgba(59, 130, 246, 0.14)', color: '#60a5fa' },
+    snell: { bg: 'rgba(59, 130, 246, 0.14)', color: '#60a5fa' },
+    anytls: { bg: 'rgba(59, 130, 246, 0.14)', color: '#60a5fa' },
 };
 export function renderProtocolBadge(type) {
     const key = (type || 'unknown').toLowerCase();
@@ -21,7 +21,7 @@ export function renderProtocolBadge(type) {
         bg: 'var(--bg-elevated)',
         color: 'var(--text-secondary)',
     };
-    return `<span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider" style="background-color: ${style.bg}; color: ${style.color};">${esc(type || 'unknown')}</span>`;
+    return `<span class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wider" style="background-color: ${style.bg}; color: ${style.color};">${esc(type || 'unknown')}</span>`;
 }
 export function formatBytes(bytes) {
     if (!bytes || bytes <= 0)
@@ -112,7 +112,7 @@ export function renderTrafficBar(info) {
 }
 export function renderEmptyState(opts) {
     return `
-    <div class="flex flex-col items-center justify-center rounded-[14px] border border-dashed px-6 py-12 text-center"
+    <div class="flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center"
       style="border-color: var(--border-strong); background-color: var(--bg-surface);">
       <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl"
         style="background-color: var(--bg-elevated); color: var(--text-secondary);">${opts.iconHtml}</div>

@@ -272,7 +272,7 @@ export function mountOverviewPage(container, ctx) {
             </div>
             <div class="mt-3 flex items-center gap-2.5">
               <span class="status-dot ${status.online ? 'status-dot-online' : 'status-dot-offline'}" title="${status.online ? '服务在线' : '服务未连接'}" aria-label="${status.online ? '服务在线' : '服务未连接'}"></span>
-              <span class="truncate font-bold tracking-tight" style="font-size: 20px; line-height: 32px;">${status.online ? modeLabel : '服务离线'}</span>
+              <span class="truncate font-semibold tracking-tight" style="font-size: 20px; line-height: 32px;">${status.online ? modeLabel : '服务离线'}</span>
             </div>
           </div>
 
@@ -281,7 +281,7 @@ export function mountOverviewPage(container, ctx) {
               <span class="text-xs font-medium" style="color: var(--text-secondary);">托管订阅</span>
               <span style="color: var(--text-secondary);">${icon('database', 'h-4 w-4')}</span>
             </div>
-            <div class="mt-3 text-[26px] font-bold tracking-tight tabular-nums" style="line-height: 32px;">${isFull ? (loading ? '—' : subs.length) : 'N/A'}</div>
+            <div class="mt-3 text-[26px] font-semibold tracking-tight tabular-nums" style="line-height: 32px;">${isFull ? (loading ? '—' : subs.length) : 'N/A'}</div>
           </button>
 
           <button type="button" data-kpi-nav="collections" class="card-interactive focus-ring min-w-0 p-5 text-left">
@@ -289,7 +289,7 @@ export function mountOverviewPage(container, ctx) {
               <span class="text-xs font-medium" style="color: var(--text-secondary);">组合订阅</span>
               <span style="color: var(--text-secondary);">${icon('layers', 'h-4 w-4')}</span>
             </div>
-            <div class="mt-3 text-[26px] font-bold tracking-tight tabular-nums" style="line-height: 32px;">${isFull ? (loading ? '—' : cols.length) : 'N/A'}</div>
+            <div class="mt-3 text-[26px] font-semibold tracking-tight tabular-nums" style="line-height: 32px;">${isFull ? (loading ? '—' : cols.length) : 'N/A'}</div>
           </button>
 
           <button type="button" data-kpi-nav="scripts" class="card-interactive focus-ring min-w-0 p-5 text-left">
@@ -297,7 +297,7 @@ export function mountOverviewPage(container, ctx) {
               <span class="text-xs font-medium" style="color: var(--text-secondary);">脚本管理</span>
               <span style="color: var(--text-secondary);">${icon('code', 'h-4 w-4')}</span>
             </div>
-            <div class="mt-3 text-[26px] font-bold tracking-tight tabular-nums" style="line-height: 32px;">${isFull ? (loading ? '—' : scripts.length) : 'N/A'}</div>
+            <div class="mt-3 text-[26px] font-semibold tracking-tight tabular-nums" style="line-height: 32px;">${isFull ? (loading ? '—' : scripts.length) : 'N/A'}</div>
           </button>
 
           <button type="button" data-kpi-nav="shares" class="card-interactive focus-ring min-w-0 p-5 text-left">
@@ -305,7 +305,7 @@ export function mountOverviewPage(container, ctx) {
               <span class="text-xs font-medium" style="color: var(--text-secondary);">活跃分享</span>
               <span style="color: var(--text-secondary);">${icon('share', 'h-4 w-4')}</span>
             </div>
-            <div class="mt-3 text-[26px] font-bold tracking-tight tabular-nums" style="line-height: 32px;">${isFull ? (loading ? '—' : shares.length) : 'N/A'}</div>
+            <div class="mt-3 text-[26px] font-semibold tracking-tight tabular-nums" style="line-height: 32px;">${isFull ? (loading ? '—' : shares.length) : 'N/A'}</div>
           </button>
         </div>
 

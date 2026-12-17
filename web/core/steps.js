@@ -41,7 +41,7 @@ export function mountProcessingStepsEditor(container, initial, savedScripts, onC
             .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`)
             .join('');
         const listHtml = steps.length === 0
-            ? `<div class="rounded-[10px] border border-dashed px-4 py-5 text-center text-xs" style="border-color: var(--border-strong); color: var(--text-muted);">暂无处理步骤，可从下方「+ 添加处理步骤」或「+ 引入脚本」添加。</div>`
+            ? `<div class="rounded-lg border border-dashed px-4 py-5 text-center text-xs" style="border-color: var(--border-strong); color: var(--text-muted);">暂无处理步骤，可从下方「+ 添加处理步骤」或「+ 引入脚本」添加。</div>`
             : `<div class="space-y-2.5">${steps
                 .map((step, idx) => {
                 const meta = ALL_STEP_META.find((t) => t.value === step.type);
@@ -107,7 +107,7 @@ export function mountProcessingStepsEditor(container, initial, savedScripts, onC
                     ? `脚本：${cfg.script_name}`
                     : meta?.label || step.type;
                 return `
-                <div class="rounded-[10px] border px-3.5 py-3 transition" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); opacity: ${step.enabled ? 1 : 0.6};">
+                <div class="rounded-lg border px-3.5 py-3 transition" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); opacity: ${step.enabled ? 1 : 0.6};">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex min-w-0 items-center gap-2">
                       <span class="truncate text-xs font-semibold tabular-nums" title="${esc(meta?.hint || '')}">${idx + 1}. ${esc(titleText)}</span>

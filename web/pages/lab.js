@@ -118,7 +118,7 @@ export function mountLabPage(container, ctx) {
               <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">绑定策略组名称</label>
               <input type="text" data-r-grp value="${esc(ruleGroup)}" class="input-base h-9 w-full px-3 text-xs" />
             </div>
-            <div class="flex items-center justify-between gap-3 rounded-[10px] border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+            <div class="flex items-center justify-between gap-3 rounded-lg border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
               <div class="min-w-0">
                 <div class="text-xs font-medium" style="color: var(--text-primary);">跳过 DNS 解析 (no_resolve)</div>
                 <div class="mt-0.5 text-[11px]" style="color: var(--text-secondary);">对 IP-CIDR 规则追加 no-resolve 参数，避免本地 DNS 泄漏</div>
@@ -136,7 +136,7 @@ export function mountLabPage(container, ctx) {
               </div>
             </div>
             <input type="text" readonly data-r-outurl value="${esc(rulesFullURL || '填写规则集 URL 后自动生成...')}" class="input-base mono h-9 w-full px-3 text-xs" style="color: ${rulesFullURL ? 'var(--text-primary)' : 'var(--text-muted)'};" />
-            <pre class="mono min-h-[300px] flex-1 overflow-auto rounded-[10px] border p-3.5 text-[12.5px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: ${ruleOut ? 'var(--text-primary)' : 'var(--text-muted)'};">${esc(ruleOut || '转换后的规则集内容将显示在这里...')}</pre>
+            <pre class="mono min-h-[300px] flex-1 overflow-auto rounded-lg border p-3.5 text-[12.5px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: ${ruleOut ? 'var(--text-primary)' : 'var(--text-muted)'};">${esc(ruleOut || '转换后的规则集内容将显示在这里...')}</pre>
           </div>
         </div>
       `;
@@ -160,7 +160,7 @@ export function mountLabPage(container, ctx) {
               <span class="text-xs font-medium" style="color: var(--text-secondary);">渲染输出</span>
               ${renderCopyButton(tplOut, '复制输出')}
             </div>
-            <pre class="mono min-h-[360px] flex-1 overflow-auto rounded-[10px] border p-3.5 text-[12.5px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: ${tplOut ? 'var(--text-primary)' : 'var(--text-muted)'};">${esc(tplOut || '点击左侧「执行渲染」查看 Jinja2/pongo2 输出结果...')}</pre>
+            <pre class="mono min-h-[360px] flex-1 overflow-auto rounded-lg border p-3.5 text-[12.5px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: ${tplOut ? 'var(--text-primary)' : 'var(--text-muted)'};">${esc(tplOut || '点击左侧「执行渲染」查看 Jinja2/pongo2 输出结果...')}</pre>
           </div>
         </div>
       `;
@@ -177,7 +177,7 @@ export function mountLabPage(container, ctx) {
               <span class="text-xs font-medium" style="color: var(--text-secondary);">解析结果</span>
               <span data-u-cnt class="text-xs tabular-nums" style="color: var(--accent-cyan);">共 ${parsedURIs.length} 条</span>
             </div>
-            <div class="max-h-[380px] overflow-auto rounded-[10px] border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+            <div class="max-h-[380px] overflow-auto rounded-lg border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -198,7 +198,7 @@ export function mountLabPage(container, ctx) {
         }
         container.innerHTML = `
       <div class="space-y-5">
-        <div class="inline-flex rounded-[10px] border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+        <div class="inline-flex rounded-lg border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
           ${[
             { id: 'rules', label: '规则集转换' },
             { id: 'template', label: '模板渲染调试' },

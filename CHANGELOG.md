@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-17
+
+### Added
+- Separate one-click **Shadowrocket 配置** (`shadowrocket://config/add/...`) import button alongside **Shadowrocket 节点** in the share distribution modal when a routing profile is bound.
+
+### Changed
+- Refreshed Web Console visual theme with a Linear-inspired neutral obsidian/paper-white surface ladder, recessed input depth, weight-600 display ceiling, tightened `6/8/12/16px` corner radii, and restrained protocol badges.
+- Refactored `Dockerfile` (multi-stage `runtime-base` / `prebuilt` / `final`) and `.github/workflows/release.yml` so CI compiles Go binaries once in the `release` job and reuses prebuilt Linux binaries to build multi-arch GHCR Docker images.
+
+### Fixed
+- Fixed Quantumult X one-click import link in the share distribution modal by using valid `quantumult-x:///add-resource` (`server_remote`) instead of the unsupported `update-configuration` `{ configuration }` payload.
+
 ## [0.1.3] - 2026-12-16
 
 ### Fixed
@@ -47,7 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
 
-[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/du0wen/super-sub/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/du0wen/super-sub/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/du0wen/super-sub/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/du0wen/super-sub/compare/v0.1.0...v0.1.1

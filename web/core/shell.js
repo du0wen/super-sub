@@ -17,7 +17,7 @@ export function createAppShell(root, opts) {
             ${icon('fileCode', 'h-4 w-4')}
           </div>
           <div class="min-w-0">
-            <div class="truncate text-sm font-bold tracking-tight">super-sub</div>
+            <div class="truncate text-sm font-semibold tracking-tight">super-sub</div>
             <div class="truncate text-[11px]" style="color: var(--text-muted);">代理订阅管理</div>
           </div>
         </div>
@@ -27,10 +27,10 @@ export function createAppShell(root, opts) {
         </div>
       </aside>
 
-      <div data-mobile-nav class="fixed inset-0 z-50 hidden lg:hidden" style="background-color: rgba(9, 13, 22, 0.6);">
+      <div data-mobile-nav class="fixed inset-0 z-50 hidden lg:hidden" style="background-color: rgba(8, 9, 10, 0.65);">
         <aside class="flex h-full w-64 flex-col border-r" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
           <div class="flex h-14 items-center justify-between border-b px-4" style="border-color: var(--border-subtle);">
-            <span class="text-sm font-bold">super-sub</span>
+            <span class="text-sm font-semibold">super-sub</span>
             <button type="button" data-close-mobile aria-label="关闭导航" class="icon-btn focus-ring">
               ${icon('x', 'h-4 w-4')}
             </button>
@@ -103,7 +103,7 @@ export function createAppShell(root, opts) {
                 ? 'background-color: var(--accent-tint); color: var(--accent-primary);'
                 : 'color: var(--text-secondary);';
             return `
-              <button type="button" data-nav-tab="${item.id}" data-active="${active ? 'true' : 'false'}" class="focus-ring flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-[13.5px] font-medium transition" style="${style}">
+              <button type="button" data-nav-tab="${item.id}" data-active="${active ? 'true' : 'false'}" class="focus-ring flex w-full items-center justify-between rounded-lg px-3 py-2 text-[13.5px] font-medium transition" style="${style}">
                 <span class="flex items-center gap-2.5 truncate">
                   ${icon(item.icon, 'h-4 w-4')}
                   <span class="truncate">${esc(item.label)}</span>

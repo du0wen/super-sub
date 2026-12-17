@@ -142,7 +142,7 @@ export function mountRulesetsPage(container, ctx) {
                 </div>
                 <div>
                   <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">来源类型</label>
-                  <div class="grid grid-cols-2 rounded-[10px] border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                  <div class="grid grid-cols-2 rounded-lg border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                     <button type="button" data-rs-st="custom" class="h-7 rounded-lg text-xs font-medium transition" style="${sourceType === 'custom' ? 'background-color: var(--accent-primary); color: #fff;' : 'color: var(--text-secondary);'}">自定义规则集</button>
                     <button type="button" data-rs-st="remote" class="h-7 rounded-lg text-xs font-medium transition" style="${sourceType === 'remote' ? 'background-color: var(--accent-primary); color: #fff;' : 'color: var(--text-secondary);'}">远程规则集</button>
                   </div>
@@ -315,7 +315,7 @@ export function mountRulesetsPage(container, ctx) {
                   </div>
                   <span data-rp-count class="shrink-0 text-xs font-medium tabular-nums" style="color: var(--text-secondary);"></span>
                 </div>
-                <div class="max-h-[380px] overflow-auto rounded-[10px] border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                <div class="max-h-[380px] overflow-auto rounded-lg border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                   <table class="data-table">
                     <thead>
                       <tr>
@@ -356,7 +356,7 @@ export function mountRulesetsPage(container, ctx) {
               <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--text-muted);">${icon('search', 'h-3.5 w-3.5')}</span>
               <input type="text" data-q-input placeholder="搜索规则集名称或地址..." value="${esc(query)}" class="input-base h-9 w-56 pl-8 pr-3 text-xs sm:w-64" />
             </div>
-            <div class="flex items-center rounded-[10px] border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <div class="flex items-center rounded-lg border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
               ${['all', 'custom', 'remote']
             .map((f) => {
             const lbl = f === 'all' ? '全部' : f === 'custom' ? '自定义' : '远程';
@@ -454,7 +454,7 @@ export function mountRulesetsPage(container, ctx) {
                     </div>
                     <div class="shrink-0 text-xs tabular-nums" style="color: var(--text-secondary);">${rightMetaHtml}</div>
                   </div>
-                  <pre class="mono mt-3 overflow-hidden rounded-[10px] border px-3 py-2.5 text-[11px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: var(--text-secondary); white-space: pre; text-overflow: ellipsis;">${esc(previewBoxText)}</pre>
+                  <pre class="mono mt-3 overflow-hidden rounded-lg border px-3 py-2.5 text-[11px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: var(--text-secondary); white-space: pre; text-overflow: ellipsis;">${esc(previewBoxText)}</pre>
                 </div>
                 <div class="mt-4 flex items-center justify-between border-t pt-3" style="border-color: var(--border-subtle);">
                   <button type="button" data-rs-prev="${esc(rs.id)}" class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">${icon('eye', 'h-3.5 w-3.5')}<span>预览规则</span></button>

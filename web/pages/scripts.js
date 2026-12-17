@@ -59,7 +59,7 @@ export function mountScriptsPage(container, ctx) {
 
               <div>
                 <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">用途类型（仅用于分类展示与筛选）</label>
-                <div class="grid grid-cols-3 gap-1 rounded-[10px] border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                <div class="grid grid-cols-3 gap-1 rounded-lg border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                   ${[
                         { id: 'js_operator', label: '节点改写脚本' },
                         { id: 'js_filter', label: '节点过滤脚本' },
@@ -76,7 +76,7 @@ export function mountScriptsPage(container, ctx) {
                 <input type="text" data-sc-desc placeholder="简述脚本用途与预期效果（可选）" value="${esc(description)}" class="input-base h-9 w-full px-3 text-xs" />
               </div>
 
-              <div class="flex items-start gap-2 rounded-[10px] border px-3 py-2.5 text-xs" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);">
+              <div class="flex items-start gap-2 rounded-lg border px-3 py-2.5 text-xs" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);">
                 <span class="mt-0.5 shrink-0" style="color: var(--accent-cyan);">${icon('info', 'h-3.5 w-3.5')}</span>
                 <div class="space-y-0.5 leading-relaxed">
                   <div>入口函数：<code class="mono mx-1" style="color: var(--text-primary);">function operator(proxies, args)</code></div>
@@ -161,7 +161,7 @@ export function mountScriptsPage(container, ctx) {
               <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" style="color: var(--text-muted);">${icon('search', 'h-3.5 w-3.5')}</span>
               <input type="text" data-q-input placeholder="搜索脚本名称或说明..." value="${esc(query)}" class="input-base h-9 w-56 pl-8 pr-3 text-xs sm:w-64" />
             </div>
-            <div class="flex flex-wrap items-center rounded-[10px] border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+            <div class="flex flex-wrap items-center rounded-lg border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
               ${[
             { id: 'all', label: '全部' },
             { id: 'js_operator', label: '节点改写脚本' },
@@ -244,7 +244,7 @@ export function mountScriptsPage(container, ctx) {
                         <button type="button" data-sc-del="${esc(item.id)}" title="删除" aria-label="删除" class="icon-btn icon-btn-danger focus-ring">${icon('trash', 'h-3.5 w-3.5')}</button>
                       </div>
                     </div>
-                    <pre class="mono mt-3 overflow-hidden rounded-[10px] border px-3 py-2.5 text-[11px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: var(--text-secondary); white-space: pre; text-overflow: ellipsis;">${esc(preview.text)}</pre>
+                    <pre class="mono mt-3 overflow-hidden rounded-lg border px-3 py-2.5 text-[11px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: var(--text-secondary); white-space: pre; text-overflow: ellipsis;">${esc(preview.text)}</pre>
                   </div>
                   <div class="mt-3 flex items-center justify-between text-[11px] tabular-nums" style="color: var(--text-muted);">
                     <span>${preview.lineCount} 行 · ${scriptText.length} 字符</span>

@@ -52,6 +52,10 @@ jobs:
             cp api/openapi.yaml "${stage}/api/openapi.yaml"
             cp configs/config.example.yaml "${stage}/configs/config.example.yaml"
             cp LICENSE README.md README.zh-CN.md "${stage}/"
+            if [ "${GOOS}" = "linux" ]; then
+              mkdir -p "dist/bin/${GOOS}/${GOARCH}"
+              cp "${stage}/${bin}" "dist/bin/${GOOS}/${GOARCH}/super-sub"
+            fi
             if [ "${GOOS}" = "windows" ]; then
               (cd dist && zip -rq "${pkg}.zip" "${pkg}")
             else
@@ -60,6 +64,13 @@ jobs:
             rm -rf "${stage}"
           done
           (cd dist && sha256sum *.tar.gz *.zip > checksums.txt)
+
+      - name: Upload Linux binaries for Docker
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-binaries
+          path: dist/bin
+          retention-days: 1
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -72,10 +83,17 @@ jobs:
 
   docker:
     name: Build & Push GHCR Image
+    needs: release
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download Linux binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-binaries
+          path: dist/bin
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -105,11 +123,10 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          target: prebuilt
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          build-args: |
-            VERSION=${{ github.ref_name }}

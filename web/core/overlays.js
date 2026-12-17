@@ -8,7 +8,7 @@ export function showToast(msg, isErr = false) {
         el.id = 'app-toast';
         document.body.appendChild(el);
     }
-    el.className = 'fixed bottom-5 right-5 z-[70] inline-flex items-center gap-2 rounded-[18px] border px-4 py-2.5 text-xs font-medium';
+    el.className = 'fixed bottom-5 right-5 z-[70] inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-medium';
     el.style.boxShadow = 'var(--shadow-overlay)';
     el.style.backdropFilter = 'blur(8px)';
     el.style.backgroundColor = isErr
@@ -32,7 +32,7 @@ export function showToast(msg, isErr = false) {
 export function openDrawer(opts) {
     const backdrop = document.createElement('div');
     backdrop.className = 'fixed inset-0 z-50 flex justify-end';
-    backdrop.style.backgroundColor = 'rgba(9, 13, 22, 0.60)';
+    backdrop.style.backgroundColor = 'rgba(8, 9, 10, 0.65)';
     backdrop.setAttribute('role', 'dialog');
     backdrop.setAttribute('aria-modal', 'true');
     const widthClass = opts.widthClass || 'max-w-[640px]';
@@ -82,14 +82,14 @@ export function openDrawer(opts) {
 export function openModal(opts) {
     const backdrop = document.createElement('div');
     backdrop.className = 'fixed inset-0 z-50 flex items-start justify-center px-4';
-    backdrop.style.backgroundColor = 'rgba(9, 13, 22, 0.65)';
+    backdrop.style.backgroundColor = 'rgba(8, 9, 10, 0.65)';
     backdrop.style.paddingTop = 'min(10vh, 80px)';
     backdrop.style.paddingBottom = '24px';
     backdrop.setAttribute('role', 'dialog');
     backdrop.setAttribute('aria-modal', 'true');
     const maxWidth = opts.maxWidth || 'max-w-2xl';
     backdrop.innerHTML = `
-    <div class="modal-enter flex w-full flex-col rounded-[18px] border ${maxWidth}"
+    <div class="modal-enter flex w-full flex-col rounded-2xl border ${maxWidth}"
       style="background-color: var(--bg-surface); border-color: var(--border-subtle); box-shadow: var(--shadow-overlay); max-height: calc(100vh - min(10vh, 80px) - 24px);">
       <div class="flex items-center justify-between border-b px-5 py-3.5" style="border-color: var(--border-subtle);">
         <h3 class="text-[15px] font-semibold" style="color: var(--text-primary);">${esc(opts.title)}</h3>
@@ -134,7 +134,7 @@ export function openConfirm(opts) {
         </div>
         <div class="flex justify-end gap-2.5 pt-1">
           <button type="button" data-confirm-cancel class="btn-secondary focus-ring h-9 px-4 text-xs font-medium">取消</button>
-          <button type="button" data-confirm-ok class="focus-ring h-9 rounded-[10px] px-4 text-xs font-medium text-white transition disabled:opacity-60"
+          <button type="button" data-confirm-ok class="focus-ring h-9 rounded-lg px-4 text-xs font-medium text-white transition disabled:opacity-60"
             style="background-color: var(--status-danger-solid);">${esc(opts.confirmText || '确认删除')}</button>
         </div>
       </div>

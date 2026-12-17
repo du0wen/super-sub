@@ -229,7 +229,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
               <div class="space-y-3">
                 ${groups
                     .map((g, idx) => `
-                  <div data-g-card="${idx}" class="space-y-3 rounded-[10px] border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+                  <div data-g-card="${idx}" class="space-y-3 rounded-lg border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
                     <div class="flex items-center gap-2">
                       <span data-drag-handle title="拖动排序" class="drag-handle">${icon('grip', 'h-3.5 w-3.5')}</span>
                       <input type="text" data-g-name="${idx}" placeholder="策略组名称" value="${esc(g.name)}" class="input-base h-8 min-w-0 flex-1 px-2.5 text-xs font-medium" />
@@ -286,7 +286,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                     const libMode = isLibraryRef(r);
                     const availableToAdd = savedRulesets.filter((rs) => !libIDs.includes(rs.id));
                     return `
-                      <div data-r-card="${idx}" class="space-y-2.5 rounded-[10px] border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+                      <div data-r-card="${idx}" class="space-y-2.5 rounded-lg border p-3.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
                         <div class="flex items-center justify-between">
                           <div class="flex items-center gap-2">
                             <span data-drag-handle title="拖动排序" class="drag-handle">${icon('grip', 'h-3.5 w-3.5')}</span>
@@ -301,7 +301,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                           </div>
                         </div>
                         ${libMode
-                        ? `<div class="space-y-2 rounded-[10px] border p-3" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                        ? `<div class="space-y-2 rounded-lg border p-3" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                             ${libIDs.length > 0
                             ? `<div class="flex flex-wrap gap-1.5">
                                 ${libIDs
@@ -387,7 +387,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                 };
                 tabBody = `
               <div class="space-y-3">
-                <div class="flex items-start gap-2.5 rounded-[10px] border px-3.5 py-2.5 text-xs" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);">
+                <div class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);">
                   <span class="mt-0.5 shrink-0" style="color: var(--accent-cyan);">${icon('info', 'h-3.5 w-3.5')}</span>
                   <div class="space-y-1 leading-relaxed">
                     <div><strong style="color: var(--text-primary);">用途</strong>：自定义客户端的全局基础骨架（端口、DNS、TUN、日志等）；留空则使用系统默认配置。</div>
@@ -847,7 +847,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
             <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">或直接粘贴配置内容</label>
             <textarea rows="6" data-acl-content placeholder="支持 Clash YAML、Sing-box JSON、Surge .conf 或 ACL4SSR .ini 文本..." class="input-base mono w-full px-3 py-2 text-xs"></textarea>
           </div>
-          <div class="flex items-center justify-between gap-3 rounded-[10px] border px-3.5 py-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+          <div class="flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
             <div>
               <div class="text-xs font-medium" style="color: var(--text-primary);">规则集入库</div>
               <div class="mt-0.5 text-[11px]" style="color: var(--text-secondary);">将方案中的远程规则集自动保存到规则集管理（同地址去重），并合并同策略组条目便于复用</div>

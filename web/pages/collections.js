@@ -79,8 +79,8 @@ export function mountCollectionsPage(container, ctx) {
                   <span class="text-xs tabular-nums" style="color: var(--text-secondary);">已选 ${subIDs.length} / ${subs.length} (按合并顺序)</span>
                 </div>
                 ${subs.length === 0
-                        ? `<div class="rounded-[10px] border border-dashed p-4 text-center text-xs" style="border-color: var(--border-strong); color: var(--text-muted);">暂无可用订阅，请先在「订阅管理」中创建订阅。</div>`
-                        : `<div class="overflow-hidden rounded-[10px] border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">${allRowsHtml}</div>`}
+                        ? `<div class="rounded-lg border border-dashed p-4 text-center text-xs" style="border-color: var(--border-strong); color: var(--text-muted);">暂无可用订阅，请先在「订阅管理」中创建订阅。</div>`
+                        : `<div class="overflow-hidden rounded-lg border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">${allRowsHtml}</div>`}
               </div>
 
               <div class="border-t pt-4" style="border-color: var(--border-subtle);" data-c-steps></div>
@@ -216,7 +216,7 @@ export function mountCollectionsPage(container, ctx) {
                   </div>
                   <span data-p-count class="shrink-0 text-xs font-medium tabular-nums" style="color: var(--text-secondary);"></span>
                 </div>
-                <div class="max-h-[380px] overflow-auto rounded-[10px] border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                <div class="max-h-[380px] overflow-auto rounded-lg border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                   <table class="data-table">
                     <thead>
                       <tr>

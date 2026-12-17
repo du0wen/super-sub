@@ -19,7 +19,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -ldflags "-s -w -X super-sub/internal/server/handler.Version=${VERSION}" \
     -o /out/super-sub ./cmd/super-sub
 
-FROM alpine:3.21
+FROM alpine:3.21 AS runtime-base
 
 LABEL org.opencontainers.image.source="https://github.com/du0wen/super-sub"
 LABEL org.opencontainers.image.description="A unified proxy subscription manager and converter written in Go"
@@ -33,7 +33,6 @@ RUN apk add --no-cache ca-certificates tzdata \
 
 WORKDIR /app
 
-COPY --from=builder /out/super-sub /app/super-sub
 COPY web /app/web
 COPY api/openapi.yaml /app/api/openapi.yaml
 COPY configs/config.example.yaml /app/configs/config.example.yaml
@@ -48,3 +47,13 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
 
 ENTRYPOINT ["/app/super-sub"]
 CMD ["-mode", "full", "-listen", "0.0.0.0", "-port", "25500", "-web-dir", "/app/web", "-db", "/data/super-sub.db"]
+
+FROM runtime-base AS prebuilt
+
+ARG TARGETOS
+ARG TARGETARCH
+COPY --chmod=0755 dist/bin/${TARGETOS}/${TARGETARCH}/super-sub /app/super-sub
+
+FROM runtime-base AS final
+
+COPY --from=builder --chmod=0755 /out/super-sub /app/super-sub

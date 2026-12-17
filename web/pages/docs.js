@@ -102,7 +102,7 @@ export function mountDocsPage(container, ctx) {
                     <button type="button" data-ep-key="${esc(ep.key)}" class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
                       style="${active ? 'background-color: var(--accent-tint); color: var(--text-primary);' : 'color: var(--text-secondary);'}">
                       <div class="flex min-w-0 items-center gap-2">
-                        <span class="w-12 shrink-0 rounded px-1.5 py-0.5 text-center text-[10px] font-bold" style="${METHOD_STYLE[ep.method] || METHOD_STYLE.GET}">${ep.method}</span>
+                        <span class="w-12 shrink-0 rounded px-1.5 py-0.5 text-center text-[10px] font-semibold" style="${METHOD_STYLE[ep.method] || METHOD_STYLE.GET}">${ep.method}</span>
                         <span class="mono truncate">${esc(ep.path)}</span>
                       </div>
                       ${ep.requiresAuth ? `<span style="color: var(--status-warning);">${icon('lock', 'h-3 w-3')}</span>` : ''}
@@ -116,7 +116,7 @@ export function mountDocsPage(container, ctx) {
             <div class="space-y-5">
               <div class="space-y-2 border-b pb-4" style="border-color: var(--border-subtle);">
                 <div class="flex flex-wrap items-center gap-2.5">
-                  <span class="rounded-md px-2 py-0.5 text-xs font-bold" style="${METHOD_STYLE[activeEp.method] || METHOD_STYLE.GET}">${activeEp.method}</span>
+                  <span class="rounded-md px-2 py-0.5 text-xs font-semibold" style="${METHOD_STYLE[activeEp.method] || METHOD_STYLE.GET}">${activeEp.method}</span>
                   <code class="mono text-sm font-semibold">${esc(activeEp.path)}</code>
                   ${activeEp.requiresAuth ? `<span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px]" style="background-color: var(--status-warning-soft); color: var(--status-warning);">${icon('lock', 'h-3 w-3')}需 X-API-Token</span>` : ''}
                 </div>
@@ -126,7 +126,7 @@ export function mountDocsPage(container, ctx) {
               ${activeEp.parameters.length > 0
                         ? `<div class="space-y-2">
                       <h3 class="text-xs font-semibold">请求参数</h3>
-                      <div class="overflow-x-auto rounded-[10px] border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                      <div class="overflow-x-auto rounded-lg border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                         <table class="data-table">
                           <thead>
                             <tr>
@@ -171,7 +171,7 @@ export function mountDocsPage(container, ctx) {
                   <h3 class="text-xs font-semibold">cURL 示例</h3>
                   ${renderCopyButton(buildCurl(activeEp), '复制 cURL')}
                 </div>
-                <pre class="mono overflow-x-auto rounded-[10px] border p-3.5 text-xs leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">${esc(buildCurl(activeEp))}</pre>
+                <pre class="mono overflow-x-auto rounded-lg border p-3.5 text-xs leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">${esc(buildCurl(activeEp))}</pre>
               </div>
             </div>`
                     : `<div class="py-12 text-center text-xs" style="color: var(--text-muted);">请选择左侧接口查看详情</div>`;
@@ -215,7 +215,7 @@ export function mountDocsPage(container, ctx) {
             <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
               支持「节点改写脚本」「节点过滤脚本」「自定义脚本」三种用途。常用节点字段：<code class="mono">name</code>、<code class="mono">type</code>、<code class="mono">server</code>、<code class="mono">port</code>、<code class="mono">udp</code>、<code class="mono">tfo</code>。
             </p>
-            <pre class="mono overflow-x-auto rounded-[10px] border p-3 text-xs" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">function operator(proxies, args) {
+            <pre class="mono overflow-x-auto rounded-lg border p-3 text-xs" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">function operator(proxies, args) {
   return proxies.map(function(p) {
     p.name = p.name.replace(/官网|剩余流量/g, "").trim();
     return p;
@@ -237,7 +237,7 @@ export function mountDocsPage(container, ctx) {
         container.innerHTML = `
       <div class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="inline-flex rounded-[10px] border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
+          <div class="inline-flex rounded-lg border p-1" style="background-color: var(--bg-surface); border-color: var(--border-subtle);">
             ${[
             { id: 'openapi', label: 'OpenAPI 接口文档' },
             { id: 'guide', label: '使用指南' },
@@ -299,7 +299,7 @@ export function mountDocsPage(container, ctx) {
                     <button type="button" data-ep-key="${esc(ep.key)}" class="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition"
                       style="${active ? 'background-color: var(--accent-tint); color: var(--text-primary);' : 'color: var(--text-secondary);'}">
                       <div class="flex min-w-0 items-center gap-2">
-                        <span class="w-12 shrink-0 rounded px-1.5 py-0.5 text-center text-[10px] font-bold" style="${METHOD_STYLE[ep.method] || METHOD_STYLE.GET}">${ep.method}</span>
+                        <span class="w-12 shrink-0 rounded px-1.5 py-0.5 text-center text-[10px] font-semibold" style="${METHOD_STYLE[ep.method] || METHOD_STYLE.GET}">${ep.method}</span>
                         <span class="mono truncate">${esc(ep.path)}</span>
                       </div>
                       ${ep.requiresAuth ? `<span style="color: var(--status-warning);">${icon('lock', 'h-3 w-3')}</span>` : ''}
@@ -313,7 +313,7 @@ export function mountDocsPage(container, ctx) {
             <div class="space-y-5">
               <div class="space-y-2 border-b pb-4" style="border-color: var(--border-subtle);">
                 <div class="flex flex-wrap items-center gap-2.5">
-                  <span class="rounded-md px-2 py-0.5 text-xs font-bold" style="${METHOD_STYLE[curEp.method] || METHOD_STYLE.GET}">${curEp.method}</span>
+                  <span class="rounded-md px-2 py-0.5 text-xs font-semibold" style="${METHOD_STYLE[curEp.method] || METHOD_STYLE.GET}">${curEp.method}</span>
                   <code class="mono text-sm font-semibold">${esc(curEp.path)}</code>
                   ${curEp.requiresAuth ? `<span class="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px]" style="background-color: var(--status-warning-soft); color: var(--status-warning);">${icon('lock', 'h-3 w-3')}需 X-API-Token</span>` : ''}
                 </div>
@@ -322,7 +322,7 @@ export function mountDocsPage(container, ctx) {
               ${curEp.parameters.length > 0
                 ? `<div class="space-y-2">
                       <h3 class="text-xs font-semibold">请求参数</h3>
-                      <div class="overflow-x-auto rounded-[10px] border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                      <div class="overflow-x-auto rounded-lg border" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                         <table class="data-table">
                           <thead>
                             <tr>
@@ -365,7 +365,7 @@ export function mountDocsPage(container, ctx) {
                   <h3 class="text-xs font-semibold">cURL 示例</h3>
                   ${renderCopyButton(buildCurl(curEp), '复制 cURL')}
                 </div>
-                <pre class="mono overflow-x-auto rounded-[10px] border p-3.5 text-xs leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">${esc(buildCurl(curEp))}</pre>
+                <pre class="mono overflow-x-auto rounded-lg border p-3.5 text-xs leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">${esc(buildCurl(curEp))}</pre>
               </div>
             </div>`
                 : `<div class="py-12 text-center text-xs" style="color: var(--text-muted);">请选择左侧接口查看详情</div>`;
@@ -401,7 +401,7 @@ export function mountDocsPage(container, ctx) {
                 bodyHtml: `
           <div class="space-y-3">
             <div class="flex justify-end">${renderCopyButton(rawYaml, '复制 YAML')}</div>
-            <pre class="mono max-h-[65vh] overflow-auto rounded-[10px] border p-3.5 text-xs leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">${esc(rawYaml)}</pre>
+            <pre class="mono max-h-[65vh] overflow-auto rounded-lg border p-3.5 text-xs leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">${esc(rawYaml)}</pre>
           </div>
         `,
                 onMount: (body) => bindCopyButtons(body),

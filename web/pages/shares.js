@@ -59,7 +59,7 @@ export function mountSharesPage(container, ctx, draftIntent) {
 
               <div>
                 <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">关联资源类型</label>
-                <div class="inline-flex rounded-[10px] border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                <div class="inline-flex rounded-lg border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                   <button type="button" data-sh-rt="subscription" class="h-8 rounded-lg px-3.5 text-xs font-medium transition" style="${resType === 'subscription' ? 'background-color: var(--accent-primary); color: #fff;' : 'color: var(--text-secondary);'}">订阅</button>
                   <button type="button" data-sh-rt="collection" class="h-8 rounded-lg px-3.5 text-xs font-medium transition" style="${resType === 'collection' ? 'background-color: var(--accent-primary); color: #fff;' : 'color: var(--text-secondary);'}">组合订阅</button>
                 </div>
@@ -201,11 +201,9 @@ export function mountSharesPage(container, ctx, draftIntent) {
                     const clashURL = buildURL('config', 'mihomo');
                     const srURL = buildURL('config', 'mixed');
                     const surgeURL = buildURL('config', 'surge');
-                    const qxURL = buildURL('config', 'quanx');
                     const qxNodesURL = buildURL('nodes', 'quanx');
-                    const qxHref = sh.profile_id
-                        ? `quantumult-x:///update-configuration?remote-resource=${encodeURIComponent(JSON.stringify({ configuration: qxURL }))}`
-                        : `quantumult-x:///add-resource?remote-resource=${encodeURIComponent(JSON.stringify({ server_remote: [`${qxNodesURL}, tag=${shareLabel}, update-interval=86400, opt-parser=false, enabled=true`] }))}`;
+                    const qxTag = shareLabel.replace(/,/g, ' ');
+                    const qxHref = `quantumult-x:///add-resource?remote-resource=${encodeURIComponent(JSON.stringify({ server_remote: [`${qxNodesURL}, tag=${qxTag}, update-interval=86400, opt-parser=false, enabled=true`] }))}`;
                     body.innerHTML = `
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
@@ -228,7 +226,7 @@ export function mountSharesPage(container, ctx, draftIntent) {
                         { id: 'rules', label: '纯规则集', url: rulesURL },
                     ]
                         .map((row) => `
-                  <div class="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border p-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+                  <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
                     <div class="min-w-0 flex-1">
                       <div class="text-[11px] font-medium" style="color: var(--text-secondary);">${row.label}</div>
                       <div class="mono truncate text-xs">${esc(row.url)}</div>
@@ -247,10 +245,14 @@ export function mountSharesPage(container, ctx, draftIntent) {
                   <div class="text-xs font-medium" style="color: var(--text-secondary);">客户端一键导入</div>
                   <div class="grid grid-cols-2 gap-2">
                     <a href="clash://install-config?url=${encodeURIComponent(clashURL)}&name=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Clash / Mihomo</a>
-                    <a href="shadowrocket://add/sub://${utf8ToBase64(srURL)}?remark=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket</a>
                     <a href="surge:///install-config?url=${encodeURIComponent(surgeURL)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Surge</a>
-                    <a href="${qxHref}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Quantumult X</a>
+                    ${sh.profile_id
+                        ? `<a href="shadowrocket://add/sub://${utf8ToBase64(srURL)}?remark=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket 节点</a>
+                           <a href="shadowrocket://config/add/${esc(surgeURL)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket 配置</a>`
+                        : `<a href="shadowrocket://add/sub://${utf8ToBase64(srURL)}?remark=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket</a>`}
+                    <a href="${qxHref}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}${sh.profile_id ? 'Quantumult X 节点' : 'Quantumult X'}</a>
                   </div>
+                  ${sh.profile_id ? `<div class="text-[11px]" style="color: var(--text-muted);">Shadowrocket 需分别导入节点与配置；Quantumult X 完整配置请在客户端「配置文件 → 下载」中粘贴 target=quanx 链接</div>` : ''}
                 </div>
                 <div data-qr-box></div>
               </div>

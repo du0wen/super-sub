@@ -101,7 +101,7 @@ export function mountConverterPage(container, ctx) {
             <div class="grid gap-3 sm:grid-cols-2">
               <div>
                 <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">输出形态</label>
-                <div class="grid grid-cols-2 rounded-[10px] border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                <div class="grid grid-cols-2 rounded-lg border p-1" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
                   <button type="button" data-mode="config" class="h-7 rounded-lg text-xs font-medium transition" style="${mode === 'config' ? 'background-color: var(--accent-primary); color: #fff;' : 'color: var(--text-secondary);'}">完整配置</button>
                   <button type="button" data-mode="nodes" class="h-7 rounded-lg text-xs font-medium transition" style="${mode === 'nodes' ? 'background-color: var(--accent-primary); color: #fff;' : 'color: var(--text-secondary);'}">仅节点列表</button>
                 </div>
@@ -120,7 +120,7 @@ export function mountConverterPage(container, ctx) {
                       <label class="mb-1.5 block text-xs font-medium" style="color: var(--text-secondary);">远程规则方案 URL（可选）</label>
                       <input type="text" data-f-config placeholder="https://raw.githubusercontent.com/.../ACL4SSR.ini" value="${esc(configURL)}" class="input-base mono h-9 w-full px-3 text-xs" />
                     </div>
-                    <div class="flex items-center justify-between gap-3 rounded-[10px] border px-3 py-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+                    <div class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
                       <span class="text-xs" style="color: var(--text-secondary);">展开远程规则集为内联规则</span>
                       <button type="button" role="switch" aria-checked="${expand ? 'true' : 'false'}" data-f-expand data-checked="${expand ? 'true' : 'false'}" class="toggle-switch focus-ring"></button>
                     </div>
@@ -138,7 +138,7 @@ export function mountConverterPage(container, ctx) {
             { k: 'append_type', l: '追加协议标签', v: appendType },
             { k: 'fdn', l: '过滤不支持节点', v: fdn },
         ]
-            .map((o) => `<label class="flex cursor-pointer items-center justify-between gap-2 rounded-[10px] border px-3 py-2" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+            .map((o) => `<label class="flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 py-2" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
                     <span>${o.l}</span>
                     <input type="checkbox" data-toggle="${o.k}" ${o.v ? 'checked' : ''} class="accent-indigo-600" />
                   </label>`)
@@ -210,7 +210,7 @@ export function mountConverterPage(container, ctx) {
             <input type="text" readonly data-out-url value="${esc(fullURL || '输入订阅源后自动生成转换链接...')}" class="input-base mono h-9 w-full px-3 text-xs" style="color: ${fullURL ? 'var(--text-primary)' : 'var(--text-muted)'};" />
 
             ${proxyCount || subInfo
-            ? `<div class="space-y-2 rounded-[10px] border p-3" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+            ? `<div class="space-y-2 rounded-lg border p-3" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
                     <div class="flex items-center justify-between text-xs">
                       <span style="color: var(--text-secondary);">响应遥测</span>
                       ${proxyCount ? `<span class="font-semibold tabular-nums" style="color: var(--accent-cyan);">输出节点数：${esc(proxyCount)}</span>` : ''}
@@ -230,7 +230,7 @@ export function mountConverterPage(container, ctx) {
                 </button>
               </div>
             </div>
-            <pre class="mono flex-1 overflow-auto rounded-[10px] border p-3.5 text-[12.5px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: ${previewBody ? 'var(--text-primary)' : 'var(--text-muted)'}; max-height: 520px;">${esc(previewBody || '点击右上角「在线预览」在此查看实时转换输出...')}</pre>
+            <pre class="mono flex-1 overflow-auto rounded-lg border p-3.5 text-[12.5px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: ${previewBody ? 'var(--text-primary)' : 'var(--text-muted)'}; max-height: 520px;">${esc(previewBody || '点击右上角「在线预览」在此查看实时转换输出...')}</pre>
           </div>
         </div>
       </div>
