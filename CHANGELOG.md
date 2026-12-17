@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-17
+
+### Fixed
+- Fixed Quantumult X `[policy]` syntax errors when `url-latency-benchmark` / `available` / `round-robin` groups contain `direct`, `reject`, or unsupported protocol proxies by filtering invalid members and degrading empty auto-selection groups to `static=<name>, direct`.
+
 ## [0.1.4] - 2026-12-17
 
 ### Added
@@ -59,7 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
 
-[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/du0wen/super-sub/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/du0wen/super-sub/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/du0wen/super-sub/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/du0wen/super-sub/compare/v0.1.1...v0.1.2

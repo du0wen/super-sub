@@ -61,18 +61,41 @@ func (p Producer) Produce(proxies []model.Proxy, options opts.ProduceOptions) ([
 
 	sb.WriteString("\n[policy]\n")
 	if options.Profile != nil && len(options.Profile.Groups) > 0 {
+		validProxies := make(map[string]struct{}, len(names))
+		for _, n := range names {
+			validProxies[n] = struct{}{}
+		}
+		validGroups := make(map[string]struct{}, len(options.Profile.Groups))
+		for _, g := range options.Profile.Groups {
+			validGroups[g.Name] = struct{}{}
+		}
+
 		for _, g := range options.Profile.Groups {
 			qxType := mapPolicyType(g.Type)
+			isAutoGroup := qxType == "url-latency-benchmark" || qxType == "available" || qxType == "round-robin"
 			members := make([]string, 0, len(g.Proxies))
 			for _, m := range g.Proxies {
-				switch strings.ToUpper(strings.TrimSpace(m)) {
+				trimmed := strings.TrimSpace(m)
+				switch strings.ToUpper(trimmed) {
 				case "DIRECT":
-					members = append(members, "direct")
+					if !isAutoGroup {
+						members = append(members, "direct")
+					}
 				case "REJECT":
-					members = append(members, "reject")
+					if !isAutoGroup {
+						members = append(members, "reject")
+					}
 				default:
-					members = append(members, m)
+					if _, ok := validProxies[trimmed]; ok {
+						members = append(members, trimmed)
+					} else if _, ok := validGroups[trimmed]; ok {
+						members = append(members, trimmed)
+					}
 				}
+			}
+			if len(members) == 0 {
+				qxType = "static"
+				members = []string{"direct"}
 			}
 			line := fmt.Sprintf("%s=%s, %s", qxType, g.Name, strings.Join(members, ", "))
 			if (qxType == "url-latency-benchmark" || qxType == "available") && g.URL != "" {
