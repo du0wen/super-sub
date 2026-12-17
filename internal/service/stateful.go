@@ -295,6 +295,7 @@ func (s *StatefulService) CreateProfile(ctx context.Context, prof store.SavedPro
 	if prof.ID == "" {
 		prof.ID = newID()
 	}
+	prof.Profile.EnsureDefaultBaseTemplates()
 	return s.store.CreateProfile(ctx, prof)
 }
 
@@ -302,6 +303,7 @@ func (s *StatefulService) UpdateProfile(ctx context.Context, prof store.SavedPro
 	if prof.ID == "" {
 		return store.SavedProfile{}, fmt.Errorf("profile id is required")
 	}
+	prof.Profile.EnsureDefaultBaseTemplates()
 	return s.store.UpdateProfile(ctx, prof)
 }
 

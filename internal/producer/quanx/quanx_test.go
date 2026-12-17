@@ -152,3 +152,23 @@ func TestQuanXPolicyFallbackAndUnsupportedProxyFiltering(t *testing.T) {
 		}
 	}
 }
+
+func TestQuanXNoImplicitGeneralOrDNSWithoutBaseTemplate(t *testing.T) {
+	proxies := []model.Proxy{
+		{Name: "HK-01", Type: model.TypeSS, Server: "198.51.100.1", Port: 8388, Cipher: "aes-128-gcm", Password: "secret"},
+	}
+
+	out, err := (quanx.Producer{}).Produce(proxies, opts.ProduceOptions{})
+	if err != nil {
+		t.Fatalf("Produce failed: %v", err)
+	}
+	text := string(out)
+	if !strings.HasPrefix(text, "[server_local]\n") {
+		t.Fatalf("expected output to start with [server_local] without implicit [general]/[dns]:\n%s", text)
+	}
+	for _, unwanted := range []string{"[general]", "[dns]"} {
+		if strings.Contains(text, unwanted) {
+			t.Errorf("did not expect implicit %q in output:\n%s", unwanted, text)
+		}
+	}
+}

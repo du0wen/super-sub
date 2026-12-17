@@ -207,6 +207,117 @@ export function mountDocsPage(container, ctx) {
         </div>
       `;
         }
+        else if (tab === 'clients') {
+            contentHtml = `
+        <div class="space-y-4">
+          <div class="card-surface space-y-3 p-5">
+            <h2 class="text-[15px] font-semibold">各分流客户端导入能力总览</h2>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+              主流客户端均不支持单独订阅远程策略组，因此在分享弹窗中切换上方目标平台即可获取对应客户端的专属导入方式：
+            </p>
+            <div class="overflow-x-auto rounded-lg border" style="border-color: var(--border-subtle);">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>客户端</th>
+                    <th>目标格式</th>
+                    <th>推荐导入方式</th>
+                    <th>一键导入支持</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="font-medium">Clash / Mihomo</td>
+                    <td class="mono">mihomo</td>
+                    <td>完整配置（节点 + 策略组 + 规则）</td>
+                    <td>支持（<code class="mono">clash://install-config</code>）</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium">sing-box</td>
+                    <td class="mono">singbox</td>
+                    <td>完整配置（JSON Profile）</td>
+                    <td>支持（<code class="mono">sing-box://import-remote-profile</code>）</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium">Surge / Surfboard</td>
+                    <td class="mono">surge</td>
+                    <td>完整配置（<code class="mono">.conf</code>）</td>
+                    <td>支持（<code class="mono">surge:///install-config</code>）</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium">Shadowrocket（小火箭）</td>
+                    <td class="mono">mixed + surge</td>
+                    <td>首页节点订阅 + 配置页 <code class="mono">.conf</code>（两步）</td>
+                    <td>支持（节点与配置分两个按钮）</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium">Quantumult X（圈 X）</td>
+                    <td class="mono">quanx</td>
+                    <td>客户端「配置文件 → 下载」粘贴完整配置</td>
+                    <td>仅支持节点订阅（<code class="mono">add-resource</code>）</td>
+                  </tr>
+                  <tr>
+                    <td class="font-medium">V2Ray / NekoBox / 通用</td>
+                    <td class="mono">mixed / uri / json</td>
+                    <td>纯节点订阅或纯文本 / JSON</td>
+                    <td>复制链接或扫描二维码</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2">
+            <div class="card-surface space-y-2.5 p-5">
+              <h2 class="text-[15px] font-semibold">Clash / Mihomo（Verge / FlClash / Stash）</h2>
+              <ul class="space-y-1.5 text-xs leading-relaxed" style="color: var(--text-secondary);">
+                <li><strong>标准导入</strong>：在分享弹窗切换到 <code class="mono">mihomo</code>，直接点击「一键导入 Clash / Mihomo」即可一次性导入节点、策略组与规则。</li>
+                <li><strong>外部节点源</strong>：若自行维护主配置，可展开「外部节点源」复制纯节点链接填入 <code class="mono">proxy-providers</code>。</li>
+              </ul>
+            </div>
+
+            <div class="card-surface space-y-2.5 p-5">
+              <h2 class="text-[15px] font-semibold">Shadowrocket（小火箭）</h2>
+              <ol class="list-inside list-decimal space-y-1.5 text-xs leading-relaxed" style="color: var(--text-secondary);">
+                <li>切换到 <code class="mono">mixed</code>，点击 <strong>Shadowrocket 节点</strong> 将节点订阅导入首页（仅管理节点，不含策略组）。</li>
+                <li>若绑定了规则方案，再点击 <strong>Shadowrocket 配置</strong>，将 <code class="mono">.conf</code> 完整配置（含策略组与规则）导入配置页并启用。</li>
+              </ol>
+            </div>
+
+            <div class="card-surface space-y-2.5 p-5">
+              <h2 class="text-[15px] font-semibold">Quantumult X（圈 X）</h2>
+              <ul class="space-y-1.5 text-xs leading-relaxed" style="color: var(--text-secondary);">
+                <li><strong>整套覆盖（会替换本地配置）</strong>：切换到 <code class="mono">quanx</code>，复制上方「完整配置」链接，在 QuanX <strong>设置 → 配置文件 → 下载</strong> 中粘贴即可一次写入节点、策略组与分流（可将个人 <code class="mono">[dns]</code> / <code class="mono">[rewrite_local]</code> 预先写入 <code class="mono">quanx</code> 基础模板）。</li>
+                <li><strong>无损追加（推荐老用户）</strong>：点击 <strong>一键追加节点与分流</strong>（<code class="mono">add-resource</code> 同时追加 <code class="mono">server_remote</code> 与 <code class="mono">filter_remote</code>，不覆盖本地 DNS/重写/MITM），再点击 <strong>复制 [policy] 策略段</strong> 粘贴到 QuanX <strong>配置文件 → 编辑</strong> 即可。</li>
+              </ul>
+            </div>
+
+            <div class="card-surface space-y-2.5 p-5">
+              <h2 class="text-[15px] font-semibold">Surge / Surfboard</h2>
+              <ul class="space-y-1.5 text-xs leading-relaxed" style="color: var(--text-secondary);">
+                <li><strong>标准导入</strong>：切换到 <code class="mono">surge</code>，点击「一键导入 Surge」即可导入完整配置。</li>
+                <li><strong>外部节点源</strong>：展开「外部节点源」复制纯节点链接，可挂载到已有配置的 <code class="mono">policy-path</code> 中。</li>
+              </ul>
+            </div>
+
+            <div class="card-surface space-y-2.5 p-5">
+              <h2 class="text-[15px] font-semibold">sing-box（SFA / SFI / SFM）</h2>
+              <ul class="space-y-1.5 text-xs leading-relaxed" style="color: var(--text-secondary);">
+                <li><strong>标准导入</strong>：切换到 <code class="mono">singbox</code>，点击「一键导入 sing-box」或复制完整配置链接在客户端导入远程 Profile（完整 JSON，包含出站与路由）。</li>
+              </ul>
+            </div>
+
+            <div class="card-surface space-y-2.5 p-5">
+              <h2 class="text-[15px] font-semibold">为什么默认只显示完整配置链接？</h2>
+              <ul class="space-y-1.5 text-xs leading-relaxed" style="color: var(--text-secondary);">
+                <li><strong>默认模式（auto）</strong>：服务端会根据客户端请求头自动识别输出格式。</li>
+                <li><strong>节点解耦、规则与策略强绑定</strong>：只有纯节点链接适合作为外部源被复用；分流规则强依赖方案里的策略组名称，单独导入规则会导致策略不生效，因此弹窗默认只保留主链接与可折叠的外部节点源。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+        }
         else {
             contentHtml = `
         <div class="grid gap-4 md:grid-cols-2">
@@ -241,6 +352,7 @@ export function mountDocsPage(container, ctx) {
             ${[
             { id: 'openapi', label: 'OpenAPI 接口文档' },
             { id: 'guide', label: '使用指南' },
+            { id: 'clients', label: '客户端导入指南' },
             { id: 'reference', label: '脚本与规则参考' },
         ]
             .map((t) => `<button type="button" data-dtab="${t.id}" class="h-8 rounded-lg px-3.5 text-xs font-medium transition"

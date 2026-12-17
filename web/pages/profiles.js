@@ -154,8 +154,23 @@ ipv6 = false`,
     quanx: `[general]
 server_check_url=http://www.gstatic.com/generate_204
 geo_location_checker=http://ip-api.com/json/?lang=zh-CN
-network_check_url=http://www.baidu.com/`,
+network_check_url=http://www.baidu.com/
+
+[dns]
+server=223.5.5.5
+server=119.29.29.29
+server=8.8.8.8
+server=1.1.1.1`,
 };
+function fillDefaultBaseTemplates(base) {
+    const out = { ...(base || {}) };
+    for (const c of TEMPLATE_CLIENTS) {
+        if (!String(out[c] || '').trim()) {
+            out[c] = BASE_TEMPLATE_PRESETS[c] || '';
+        }
+    }
+    return out;
+}
 
 export function mountProfilesPage(container, ctx, autoOpenImport = false) {
     const status = ctx.getStatus();
@@ -194,9 +209,12 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                 name: saved.profile?.name || saved.name,
                 groups: saved.profile?.groups || [],
                 rulesets: saved.profile?.rulesets || [],
-                base_templates: saved.profile?.base_templates || {},
+                base_templates: fillDefaultBaseTemplates(saved.profile?.base_templates),
             }
-            : DEFAULT_PROFILE));
+            : {
+                ...DEFAULT_PROFILE,
+                base_templates: fillDefaultBaseTemplates(DEFAULT_PROFILE.base_templates),
+            }));
         expandedId = saved ? saved.id : '__new__';
         draft = {
             editingId: saved ? saved.id : null,
@@ -390,8 +408,8 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                 <div class="flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs" style="background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);">
                   <span class="mt-0.5 shrink-0" style="color: var(--accent-cyan);">${icon('info', 'h-3.5 w-3.5')}</span>
                   <div class="space-y-1 leading-relaxed">
-                    <div><strong style="color: var(--text-primary);">用途</strong>：自定义客户端的全局基础骨架（端口、DNS、TUN、日志等）；留空则使用系统默认配置。</div>
-                    <div><strong style="color: var(--text-primary);">无需手写节点与规则</strong>：生成配置时会自动把本方案的节点、策略组与规则集注入其中。</div>
+                    <div><strong style="color: var(--text-primary);">用途</strong>：自定义客户端的全局基础骨架（端口、DNS、TUN、日志等）；新建或留空保存时会自动补全默认模板。</div>
+                    <div><strong style="color: var(--text-primary);">所见即所得</strong>：拉取配置时仅原样组合此处内容与节点/规则，不做隐式改写。</div>
                   </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -407,7 +425,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                   </div>
                   <div class="flex items-center gap-2">
                     <button type="button" data-tpl-fill class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">
-                      ${icon('fileCode', 'h-3.5 w-3.5')}<span>填充参考模板</span>
+                      ${icon('fileCode', 'h-3.5 w-3.5')}<span>重置为默认模板</span>
                     </button>
                     ${curTpl.trim() ? `<button type="button" data-tpl-clear class="btn-secondary focus-ring h-8 px-3 text-xs font-medium">清空</button>` : ''}
                   </div>
@@ -737,7 +755,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                     ...(draft.profile.base_templates || {}),
                     [draft.selectedClient]: BASE_TEMPLATE_PRESETS[draft.selectedClient] || '',
                 };
-                ctx.toast(`已填充 ${draft.selectedClient.toUpperCase()} 参考模板`);
+                ctx.toast(`已重置 ${draft.selectedClient.toUpperCase()} 为默认模板`);
                 renderEditor();
             });
             hostEl.querySelector('[data-tpl-clear]')?.addEventListener('click', () => {

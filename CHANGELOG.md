@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-17
+
+### Added
+- Bilingual client import guides (`doc/09-client-import-guide.md`, `doc/09-client-import-guide.zh-CN.md`) and a dedicated「客户端导入指南」tab in the Web Console (`web/pages/docs.js`).
+- Lossless-append workflow for Quantumult X in the share distribution modal (`web/pages/shares.js`): one-click `add-resource` (`server_remote` + `filter_remote`) plus a「复制 `[policy]` 策略段」button generating `server-tag-regex` policy groups without overwriting local QuanX configs.
+
+### Changed
+- Automatically populated default per-client `BaseTemplates` (`mihomo`, `singbox`, `surge`, and `quanx` including `[general]` + `[dns]`) on profile create/import/update and in the Web Console editor (`internal/model/profile.go`, `internal/service/stateful.go`, `web/pages/profiles.js`).
+- Kept `quanx.Producer` strictly compositional at fetch time by removing implicit `[general]`/`[dns]` fallback injection (`internal/producer/quanx/quanx.go`).
+
 ## [0.1.6] - 2026-12-17
 
 ### Changed
@@ -69,7 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
 
-[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/du0wen/super-sub/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/du0wen/super-sub/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/du0wen/super-sub/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/du0wen/super-sub/compare/v0.1.3...v0.1.4

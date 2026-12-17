@@ -176,3 +176,4 @@ make tidy       # 整理 Go 模块依赖
 | 06 | [部署与配置指南](doc/06-deployment-and-configuration.zh-CN.md) | Docker、`systemd`、反向代理、配置项与命令行参数 |
 | 07 | [Web 控制台使用指南](doc/07-web-console-guide.zh-CN.md) | 各页面功能说明、领域边界与后端鉴权设置 |
 | 08 | [二次开发与扩展指南](doc/08-development-and-extension.zh-CN.md) | 扩展解析器、输出器、流水线步骤与 Web 页面 |
+| 09 | [客户端导入指南](doc/09-client-import-guide.zh-CN.md) | 各分流客户端导入方式、URL Scheme 边界与常见问题 |

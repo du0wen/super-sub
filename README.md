@@ -176,3 +176,4 @@ make tidy       # Tidy Go module dependencies
 | 06 | [Deployment & Configuration Guide](doc/06-deployment-and-configuration.md) | Docker, `systemd`, reverse proxy, config & CLI flags |
 | 07 | [Web Console User Guide](doc/07-web-console-guide.md) | Console pages, domain separation, and backend token setup |
 | 08 | [Developer & Extension Guide](doc/08-development-and-extension.md) | Extending parsers, producers, pipeline steps, and Web UI |
+| 09 | [Client Import Guide](doc/09-client-import-guide.md) | Per-client import steps, URL Schemes, and troubleshooting |

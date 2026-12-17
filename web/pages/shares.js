@@ -4,6 +4,73 @@ import { icon } from '../core/icons.js';
 import { openConfirm, openDrawer, openModal } from '../core/overlays.js';
 import { renderEmptyState, renderQrCodeInto, renderSkeletonGrid, renderStatelessGuard, } from '../core/widgets.js';
 const SHARE_TARGETS = ['auto', 'mihomo', 'singbox', 'surge', 'quanx', 'mixed', 'uri', 'json'];
+function buildQuanXPolicySnippet(prof) {
+    const groups = prof?.profile?.groups || prof?.groups;
+    if (!Array.isArray(groups) || groups.length === 0)
+        return '';
+    const mapType = (t) => {
+        const s = String(t || '').trim().toLowerCase();
+        if (s === 'url-test')
+            return 'url-latency-benchmark';
+        if (s === 'fallback')
+            return 'available';
+        if (s === 'load-balance')
+            return 'round-robin';
+        return 'static';
+    };
+    const lines = groups.map((g) => {
+        let qxType = mapType(g.type);
+        const isAuto = qxType === 'url-latency-benchmark' || qxType === 'available' || qxType === 'round-robin';
+        const members = [];
+        let usesAll = false;
+        let hadExplicitKeywordOnly = false;
+        for (const raw of g.proxies || []) {
+            const m = String(raw || '').trim();
+            if (!m)
+                continue;
+            const upper = m.toUpperCase();
+            if (upper === 'ALL' || m === '*') {
+                usesAll = true;
+            }
+            else if (upper === 'DIRECT') {
+                if (!isAuto)
+                    members.push('direct');
+                else
+                    hadExplicitKeywordOnly = true;
+            }
+            else if (upper === 'REJECT') {
+                if (!isAuto)
+                    members.push('reject');
+                else
+                    hadExplicitKeywordOnly = true;
+            }
+            else {
+                members.push(m);
+            }
+        }
+        let regex = String(g.filter || '').trim() || (usesAll ? '.*' : '');
+        if (isAuto && members.length === 0 && !regex) {
+            if (hadExplicitKeywordOnly) {
+                qxType = 'static';
+                members.push('direct');
+            }
+            else {
+                regex = '.*';
+            }
+        }
+        else if (!isAuto && members.length === 0 && !regex) {
+            members.push('direct');
+        }
+        const parts = [g.name, ...members];
+        if (regex)
+            parts.push(`server-tag-regex=${regex}`);
+        if (qxType === 'url-latency-benchmark' || qxType === 'available') {
+            parts.push(`check-interval=${Math.max(Number(g.interval) || 0, 600)}`);
+        }
+        return `${qxType}=${parts.join(', ')}`;
+    });
+    return `[policy]\n${lines.join('\n')}`;
+}
 export function mountSharesPage(container, ctx, draftIntent) {
     const status = ctx.getStatus();
     if (status.online && status.mode === 'stateless') {
@@ -191,6 +258,8 @@ export function mountSharesPage(container, ctx, draftIntent) {
         };
         const shareLabel = (sh.name || sh.token).trim();
         const hasProfile = Boolean(sh.profile_id);
+        const boundProfile = hasProfile ? profiles.find((p) => p.id === sh.profile_id) || null : null;
+        const qxPolicyText = buildQuanXPolicySnippet(boundProfile);
         openModal({
             title: `分发链接与二维码：${sh.name || sh.token}`,
             maxWidth: 'max-w-2xl',
@@ -221,8 +290,15 @@ export function mountSharesPage(container, ctx, draftIntent) {
                     const srURL = buildURL('config', 'mixed');
                     const surgeURL = buildURL('config', 'surge');
                     const qxNodesURL = buildURL('nodes', 'quanx');
+                    const qxRulesURL = buildURL('rules', 'quanx');
                     const qxTag = shareLabel.replace(/,/g, ' ');
-                    const qxHref = `quantumult-x:///add-resource?remote-resource=${encodeURIComponent(JSON.stringify({ server_remote: [`${qxNodesURL}, tag=${qxTag}, update-interval=86400, opt-parser=false, enabled=true`] }))}`;
+                    const qxPayload = {
+                        server_remote: [`${qxNodesURL}, tag=${qxTag}, update-interval=86400, opt-parser=false, enabled=true`],
+                    };
+                    if (hasProfile) {
+                        qxPayload.filter_remote = [`${qxRulesURL}, tag=${qxTag}, update-interval=86400, opt-parser=false, enabled=true`];
+                    }
+                    const qxHref = `quantumult-x:///add-resource?remote-resource=${encodeURIComponent(JSON.stringify(qxPayload))}`;
 
                     let actionTitle = '客户端操作';
                     let actionsHtml = '';
@@ -243,10 +319,13 @@ export function mountSharesPage(container, ctx, draftIntent) {
                         actionsHtml = `<a href="surge:///install-config?url=${encodeURIComponent(surgeURL)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}一键导入 Surge</a>`;
                     }
                     else if (overrideTarget === 'quanx') {
-                        actionTitle = 'Quantumult X 导入';
-                        actionsHtml = `<a href="${qxHref}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}${hasProfile ? 'Quantumult X 节点' : 'Quantumult X'}</a>`;
+                        actionTitle = hasProfile ? 'Quantumult X 无损追加（不覆盖本地配置）' : 'Quantumult X 导入';
+                        actionsHtml = `
+                          <a href="${qxHref}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}${hasProfile ? '一键追加节点与分流' : '一键导入节点订阅'}</a>
+                          ${hasProfile && qxPolicyText ? renderCopyButton(qxPolicyText, '复制 [policy] 策略段') : ''}
+                        `;
                         if (hasProfile) {
-                            actionHint = '整套配置请在 QuanX「配置文件 → 下载」中粘贴上方完整配置链接；仅导入节点可点击上方按钮。';
+                            actionHint = '无损追加不会覆盖本地 [dns] / [rewrite] / [mitm]：先点左侧追加节点与分流，再复制策略段粘贴到 QuanX「配置文件 → 编辑」；如需整套覆盖，请复制上方完整配置链接到「配置文件 → 下载」。';
                         }
                     }
                     else if (overrideTarget === 'mixed') {

@@ -47,10 +47,6 @@ func (p Producer) Produce(proxies []model.Proxy, options opts.ProduceOptions) ([
 	if options.Profile != nil && strings.TrimSpace(options.Profile.BaseTemplates["quanx"]) != "" {
 		sb.WriteString(strings.TrimSpace(options.Profile.BaseTemplates["quanx"]))
 		sb.WriteString("\n\n")
-	} else {
-		sb.WriteString("[general]\n")
-		sb.WriteString("server_check_url=http://www.gstatic.com/generate_204\n")
-		sb.WriteString("geo_location_checker=http://ip-api.com/json/?lang=zh-CN\n\n")
 	}
 
 	sb.WriteString("[server_local]\n")

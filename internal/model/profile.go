@@ -56,3 +56,77 @@ func (r RulesetRef) AllRulesetIDs() []string {
 	}
 	return out
 }
+
+// DefaultBaseTemplates holds the default per-client configuration skeletons
+// populated into a Profile when any client template is left empty.
+var DefaultBaseTemplates = map[string]string{
+	"mihomo": `mixed-port: 7890
+allow-lan: true
+mode: rule
+log-level: info
+ipv6: false
+unified-delay: true
+tcp-concurrent: true
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+tun:
+  enable: false
+  stack: system
+  auto-route: true`,
+	"singbox": `{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      { "tag": "local", "address": "223.5.5.5", "detour": "direct" },
+      { "tag": "remote", "address": "https://1.1.1.1/dns-query" }
+    ]
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 2080
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true
+  }
+}`,
+	"surge": `[General]
+loglevel = notify
+dns-server = system, 223.5.5.5, 119.29.29.29
+skip-proxy = 127.0.0.1, 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, localhost, *.local
+ipv6 = false`,
+	"quanx": `[general]
+server_check_url=http://www.gstatic.com/generate_204
+geo_location_checker=http://ip-api.com/json/?lang=zh-CN
+network_check_url=http://www.baidu.com/
+
+[dns]
+server=223.5.5.5
+server=119.29.29.29
+server=8.8.8.8
+server=1.1.1.1`,
+}
+
+// EnsureDefaultBaseTemplates fills any missing or empty client base template
+// entries with DefaultBaseTemplates so stored profiles remain self-contained.
+func (p *Profile) EnsureDefaultBaseTemplates() {
+	if p.BaseTemplates == nil {
+		p.BaseTemplates = make(map[string]string, len(DefaultBaseTemplates))
+	}
+	for client, def := range DefaultBaseTemplates {
+		if strings.TrimSpace(p.BaseTemplates[client]) == "" {
+			p.BaseTemplates[client] = def
+		}
+	}
+}
