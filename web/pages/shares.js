@@ -177,6 +177,7 @@ export function mountSharesPage(container, ctx, draftIntent) {
     const openDistributionModal = (sh) => {
         let overrideTarget = sh.default_target || 'auto';
         let expandRules = true;
+        let showAdvancedNodes = false;
         let qrTab = 'config';
         const buildURL = (kind, target = overrideTarget) => {
             const suffix = kind === 'config' ? '' : `/${kind}`;
@@ -189,6 +190,7 @@ export function mountSharesPage(container, ctx, draftIntent) {
             return absoluteEndpoint(`/s/${sh.token}${suffix}${qStr ? `?${qStr}` : ''}`);
         };
         const shareLabel = (sh.name || sh.token).trim();
+        const hasProfile = Boolean(sh.profile_id);
         openModal({
             title: `分发链接与二维码：${sh.name || sh.token}`,
             maxWidth: 'max-w-2xl',
@@ -196,14 +198,71 @@ export function mountSharesPage(container, ctx, draftIntent) {
                 const renderDist = () => {
                     const cfgURL = buildURL('config');
                     const nodesURL = buildURL('nodes');
-                    const rulesURL = buildURL('rules');
-                    const qrVal = qrTab === 'config' ? cfgURL : qrTab === 'nodes' ? nodesURL : rulesURL;
+                    const isNodesOnlyTarget = overrideTarget === 'mixed' || overrideTarget === 'uri' || overrideTarget === 'json';
+                    let linkRows;
+                    if (overrideTarget === 'mixed') {
+                        linkRows = [{ id: 'config', label: '纯节点订阅 (Base64)', url: cfgURL, qrLabel: '纯节点订阅二维码' }];
+                    }
+                    else if (overrideTarget === 'uri' || overrideTarget === 'json') {
+                        linkRows = [{ id: 'nodes', label: '纯节点列表', url: nodesURL, qrLabel: '纯节点二维码' }];
+                    }
+                    else {
+                        linkRows = [{ id: 'config', label: '完整配置', url: cfgURL, qrLabel: '完整配置二维码' }];
+                        if (showAdvancedNodes) {
+                            linkRows.push({ id: 'nodes', label: '纯节点列表', url: nodesURL, qrLabel: '纯节点二维码' });
+                        }
+                    }
+                    if (!linkRows.some((r) => r.id === qrTab)) {
+                        qrTab = linkRows[0].id;
+                    }
+                    const activeRow = linkRows.find((r) => r.id === qrTab) || linkRows[0];
                     const clashURL = buildURL('config', 'mihomo');
+                    const singboxURL = buildURL('config', 'singbox');
                     const srURL = buildURL('config', 'mixed');
                     const surgeURL = buildURL('config', 'surge');
                     const qxNodesURL = buildURL('nodes', 'quanx');
                     const qxTag = shareLabel.replace(/,/g, ' ');
                     const qxHref = `quantumult-x:///add-resource?remote-resource=${encodeURIComponent(JSON.stringify({ server_remote: [`${qxNodesURL}, tag=${qxTag}, update-interval=86400, opt-parser=false, enabled=true`] }))}`;
+
+                    let actionTitle = '客户端操作';
+                    let actionsHtml = '';
+                    let actionHint = '';
+                    if (overrideTarget === 'auto') {
+                        actionHint = '客户端拉取时将按 User-Agent 自动识别格式；如需专属一键导入，请切换上方目标平台。';
+                    }
+                    else if (overrideTarget === 'mihomo') {
+                        actionTitle = 'Clash / Mihomo 一键导入';
+                        actionsHtml = `<a href="clash://install-config?url=${encodeURIComponent(clashURL)}&name=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}一键导入 Clash / Mihomo</a>`;
+                    }
+                    else if (overrideTarget === 'singbox') {
+                        actionTitle = 'sing-box 一键导入';
+                        actionsHtml = `<a href="sing-box://import-remote-profile?url=${encodeURIComponent(singboxURL)}#${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}一键导入 sing-box</a>`;
+                    }
+                    else if (overrideTarget === 'surge') {
+                        actionTitle = 'Surge 一键导入';
+                        actionsHtml = `<a href="surge:///install-config?url=${encodeURIComponent(surgeURL)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}一键导入 Surge</a>`;
+                    }
+                    else if (overrideTarget === 'quanx') {
+                        actionTitle = 'Quantumult X 导入';
+                        actionsHtml = `<a href="${qxHref}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}${hasProfile ? 'Quantumult X 节点' : 'Quantumult X'}</a>`;
+                        if (hasProfile) {
+                            actionHint = '整套配置请在 QuanX「配置文件 → 下载」中粘贴上方完整配置链接；仅导入节点可点击上方按钮。';
+                        }
+                    }
+                    else if (overrideTarget === 'mixed') {
+                        actionTitle = 'Shadowrocket 导入';
+                        actionsHtml = `
+                          <a href="shadowrocket://add/sub://${utf8ToBase64(srURL)}?remark=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}${hasProfile ? 'Shadowrocket 节点' : 'Shadowrocket'}</a>
+                          ${hasProfile ? `<a href="shadowrocket://config/add/${esc(surgeURL)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket 配置</a>` : ''}
+                        `;
+                        if (hasProfile) {
+                            actionHint = 'Shadowrocket 需分别导入节点订阅与规则配置。';
+                        }
+                    }
+                    else {
+                        actionHint = '纯文本 / JSON 输出，直接复制上方链接或扫描右侧二维码使用。';
+                    }
+
                     body.innerHTML = `
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
@@ -213,18 +272,15 @@ export function mountSharesPage(container, ctx, draftIntent) {
                         style="${overrideTarget === t ? 'background-color: var(--accent-primary); border-color: var(--accent-primary); color: #fff;' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);'}">${t}</button>`)
                         .join('')}
                 </div>
+                ${hasProfile && !isNodesOnlyTarget ? `
                 <div class="flex items-center gap-2 text-xs" style="color: var(--text-secondary);">
                   <span>展开规则</span>
                   <button type="button" role="switch" aria-checked="${expandRules ? 'true' : 'false'}" data-exp-rules data-checked="${expandRules ? 'true' : 'false'}" class="toggle-switch focus-ring" title="展开远程规则集"></button>
-                </div>
+                </div>` : ''}
               </div>
 
               <div class="space-y-2.5">
-                ${[
-                        { id: 'config', label: '完整配置', url: cfgURL },
-                        { id: 'nodes', label: '纯节点列表', url: nodesURL },
-                        { id: 'rules', label: '纯规则集', url: rulesURL },
-                    ]
+                ${linkRows
                         .map((row) => `
                   <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-2.5" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
                     <div class="min-w-0 flex-1">
@@ -232,35 +288,34 @@ export function mountSharesPage(container, ctx, draftIntent) {
                       <div class="mono truncate text-xs">${esc(row.url)}</div>
                     </div>
                     <div class="flex shrink-0 items-center gap-1.5">
-                      <button type="button" data-qrtab="${row.id}" class="btn-secondary h-8 px-2.5 text-xs"
-                        style="${qrTab === row.id ? 'border-color: var(--accent-primary); color: var(--accent-primary);' : ''}">二维码</button>
+                      ${linkRows.length > 1 ? `<button type="button" data-qrtab="${row.id}" class="btn-secondary h-8 px-2.5 text-xs"
+                        style="${qrTab === row.id ? 'border-color: var(--accent-primary); color: var(--accent-primary);' : ''}">二维码</button>` : ''}
                       ${renderCopyButton(row.url, '复制')}
                     </div>
                   </div>`)
                         .join('')}
+                ${!isNodesOnlyTarget ? `
+                <div>
+                  <button type="button" data-toggle-adv-nodes class="inline-flex items-center gap-1.5 text-[11px] font-medium transition hover:opacity-80" style="color: var(--text-secondary);">
+                    <span class="inline-flex transition" style="${showAdvancedNodes ? '' : 'transform: rotate(-90deg);'}">${icon('chevronDown', 'h-3 w-3')}</span>
+                    <span>外部节点源（proxy-provider / server_remote）</span>
+                  </button>
+                </div>` : ''}
               </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-4 border-t pt-4" style="border-color: var(--border-subtle);">
-                <div class="space-y-2">
-                  <div class="text-xs font-medium" style="color: var(--text-secondary);">客户端一键导入</div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <a href="clash://install-config?url=${encodeURIComponent(clashURL)}&name=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Clash / Mihomo</a>
-                    <a href="surge:///install-config?url=${encodeURIComponent(surgeURL)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Surge</a>
-                    ${sh.profile_id
-                        ? `<a href="shadowrocket://add/sub://${utf8ToBase64(srURL)}?remark=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket 节点</a>
-                           <a href="shadowrocket://config/add/${esc(surgeURL)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket 配置</a>`
-                        : `<a href="shadowrocket://add/sub://${utf8ToBase64(srURL)}?remark=${encodeURIComponent(shareLabel)}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}Shadowrocket</a>`}
-                    <a href="${qxHref}" class="btn-secondary focus-ring inline-flex h-8 items-center justify-center gap-1.5 px-3 text-xs">${icon('external', 'h-3 w-3')}${sh.profile_id ? 'Quantumult X 节点' : 'Quantumult X'}</a>
-                  </div>
-                  ${sh.profile_id ? `<div class="text-[11px]" style="color: var(--text-muted);">Shadowrocket 需分别导入节点与配置；Quantumult X 完整配置请在客户端「配置文件 → 下载」中粘贴 target=quanx 链接</div>` : ''}
+              <div class="flex flex-wrap items-start justify-between gap-4 border-t pt-4" style="border-color: var(--border-subtle);">
+                <div class="min-w-0 flex-1 space-y-2.5">
+                  <div class="text-xs font-medium" style="color: var(--text-secondary);">${actionTitle}</div>
+                  ${actionsHtml ? `<div class="flex flex-wrap items-center gap-2">${actionsHtml}</div>` : ''}
+                  ${actionHint ? `<div class="text-[11px] leading-relaxed" style="color: var(--text-muted);">${esc(actionHint)}</div>` : ''}
                 </div>
-                <div data-qr-box></div>
+                <div data-qr-box class="shrink-0"></div>
               </div>
             </div>
           `;
                     bindCopyButtons(body);
                     const qrBox = body.querySelector('[data-qr-box]');
-                    renderQrCodeInto(qrBox, qrVal, 156, qrTab === 'config' ? '完整配置二维码' : qrTab === 'nodes' ? '纯节点二维码' : '纯规则集二维码');
+                    renderQrCodeInto(qrBox, activeRow.url, 156, activeRow.qrLabel);
                     body.querySelectorAll('[data-ot]').forEach((b) => {
                         b.addEventListener('click', () => {
                             overrideTarget = b.dataset.ot || 'auto';
@@ -269,6 +324,10 @@ export function mountSharesPage(container, ctx, draftIntent) {
                     });
                     body.querySelector('[data-exp-rules]')?.addEventListener('click', () => {
                         expandRules = !expandRules;
+                        renderDist();
+                    });
+                    body.querySelector('[data-toggle-adv-nodes]')?.addEventListener('click', () => {
+                        showAdvancedNodes = !showAdvancedNodes;
                         renderDist();
                     });
                     body.querySelectorAll('[data-qrtab]').forEach((b) => {

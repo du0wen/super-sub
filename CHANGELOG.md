@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-17
+
+### Changed
+- Refactored the share distribution modal (`web/pages/shares.js`) to dynamically adapt links, rule-expand toggle, and one-click client import actions (Clash / Mihomo, sing-box, Surge, Quantumult X, Shadowrocket) to the selected target platform; defaulted to a single primary link card with a collapsible external node source (`/nodes`) toggle and removed the standalone `/rules` row from the UI.
+
 ## [0.1.5] - 2026-12-17
 
 ### Fixed
@@ -64,7 +69,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
 
-[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.5...HEAD
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.6...HEAD
+[0.1.6]: https://github.com/du0wen/super-sub/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/du0wen/super-sub/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/du0wen/super-sub/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/du0wen/super-sub/compare/v0.1.2...v0.1.3
