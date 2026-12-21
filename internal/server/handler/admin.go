@@ -96,7 +96,9 @@ func (h *AdminHandler) DeleteSubscription(w http.ResponseWriter, r *http.Request
 }
 
 func (h *AdminHandler) PreviewSubscription(w http.ResponseWriter, r *http.Request) {
-	res, err := h.svc.PreviewSubscription(r.Context(), chi.URLParam(r, "id"))
+	q := r.URL.Query().Get("nocache")
+	noCache := q == "true" || q == "1"
+	res, err := h.svc.PreviewSubscription(r.Context(), chi.URLParam(r, "id"), noCache)
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -294,7 +296,9 @@ func (h *AdminHandler) DeleteRuleset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) PreviewRuleset(w http.ResponseWriter, r *http.Request) {
-	res, err := h.svc.PreviewRuleset(r.Context(), chi.URLParam(r, "id"))
+	q := r.URL.Query().Get("nocache")
+	noCache := q == "true" || q == "1"
+	res, err := h.svc.PreviewRuleset(r.Context(), chi.URLParam(r, "id"), noCache)
 	if err != nil {
 		writeErr(w, err)
 		return
@@ -380,6 +384,20 @@ func (h *AdminHandler) ImportProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, created)
+}
+
+func (h *AdminHandler) PreviewProfile(w http.ResponseWriter, r *http.Request) {
+	var body service.ProfilePreviewRequest
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	res, err := h.svc.PreviewProfile(r.Context(), body)
+	if err != nil {
+		writeErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
 }
 
 func (h *AdminHandler) ImportACL4SSR(w http.ResponseWriter, r *http.Request) {

@@ -48,7 +48,7 @@ export function mountSubscriptionsPage(container, ctx, autoOpenCreate = false) {
         fetchingIds.add(sub.id);
         renderList();
         try {
-            const data = await api.previewSubscription(sub.id);
+            const data = await api.previewSubscription(sub.id, force);
             if (ctx.isAlive && !ctx.isAlive())
                 return;
             telemetryCache[sub.id] = {
@@ -58,15 +58,22 @@ export function mountSubscriptionsPage(container, ctx, autoOpenCreate = false) {
                 fetched_at: Date.now(),
             };
             saveTelemetryCache(telemetryCache);
+            if (force) {
+                ctx.toast(`已刷新「${sub.name}」，共 ${data.processed_count ?? 0} 个节点`);
+            }
         }
         catch (err) {
             if (ctx.isAlive && !ctx.isAlive())
                 return;
+            const errMsg = err instanceof Error ? err.message : '网络请求失败';
+            if (force) {
+                ctx.toast(`刷新「${sub.name}」失败：${errMsg}`, true);
+            }
             if (!cached?.sub_info?.has_data) {
                 telemetryCache[sub.id] = {
                     sub_info: null,
                     fetched_at: Date.now(),
-                    error: err instanceof Error ? err.message : '获取失败',
+                    error: errMsg,
                 };
             }
         }

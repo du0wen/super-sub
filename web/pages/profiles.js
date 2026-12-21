@@ -1,8 +1,8 @@
-import * as yaml from '../vendor/js-yaml.mjs';
 import { api } from '../core/api.js';
-import { esc } from '../core/dom.js';
+import { bindCopyButtons, esc, renderCopyButton } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { openConfirm, openModal } from '../core/overlays.js';
+import { applyCommonTemplateConfig, extractCommonTemplateConfig } from '../core/template_sync.js';
 import { renderEmptyState, renderSkeletonGrid, renderStatelessGuard } from '../core/widgets.js';
 
 const DEFAULT_PROFILE = {
@@ -182,20 +182,12 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
 
     let items = [];
     let savedRulesets = [];
+    let savedSubs = [];
+    let savedCols = [];
     let loading = true;
     let query = '';
     let expandedId = null;
     let draft = null;
-
-    const syncSourceFromDraft = () => {
-        if (!draft)
-            return;
-        draft.sourceError = '';
-        draft.sourceText =
-            draft.sourceFormat === 'json'
-                ? JSON.stringify(draft.profile, null, 2)
-                : yaml.dump(draft.profile, { noRefs: true, lineWidth: 120 });
-    };
 
     const openInlineEditor = (saved) => {
         if (saved && expandedId === saved.id) {
@@ -222,11 +214,42 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
             profile: profileObj,
             activeTab: 'groups',
             selectedClient: 'mihomo',
-            sourceFormat: 'yaml',
-            sourceText: yaml.dump(profileObj, { noRefs: true, lineWidth: 120 }),
-            sourceError: '',
+            previewTarget: 'mihomo',
+            previewSource: '',
+            previewExpand: true,
+            previewLoading: false,
+            previewError: '',
+            previewResult: null,
         };
         renderList();
+    };
+
+    const openCloneEditor = (saved) => {
+        if (!saved)
+            return;
+        const cloneName = `${saved.name || saved.profile?.name || '方案'} - 副本`;
+        const profileObj = JSON.parse(JSON.stringify({
+            name: cloneName,
+            groups: saved.profile?.groups || [],
+            rulesets: saved.profile?.rulesets || [],
+            base_templates: fillDefaultBaseTemplates(saved.profile?.base_templates),
+        }));
+        expandedId = '__new__';
+        draft = {
+            editingId: null,
+            name: cloneName,
+            profile: profileObj,
+            activeTab: 'groups',
+            selectedClient: 'mihomo',
+            previewTarget: 'mihomo',
+            previewSource: '',
+            previewExpand: true,
+            previewLoading: false,
+            previewError: '',
+            previewResult: null,
+        };
+        renderList();
+        ctx.toast(`已复制「${saved.name}」为新建草稿，修改后点击保存即可`);
     };
 
     const mountInlineEditor = (hostEl) => {
@@ -423,7 +446,10 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                       </button>`;
                 }).join('')}
                   </div>
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" data-tpl-sync class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">
+                      ${icon('refresh', 'h-3.5 w-3.5')}<span>同步到其他平台</span>
+                    </button>
                     <button type="button" data-tpl-fill class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">
                       ${icon('fileCode', 'h-3.5 w-3.5')}<span>重置为默认模板</span>
                     </button>
@@ -440,18 +466,47 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
             `;
             }
             else {
+                const res = draft.previewResult;
+                const previewContent = res?.content || '';
                 tabBody = `
               <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center gap-2">
-                    ${['yaml', 'json']
-                        .map((fmt) => `<button type="button" data-src-fmt="${fmt}" class="h-8 rounded-md border px-3 text-xs font-medium uppercase"
-                          style="${draft.sourceFormat === fmt ? 'background-color: var(--accent-tint); border-color: var(--accent-primary); color: var(--accent-primary);' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);'}">${fmt}</button>`)
+                <div class="flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${TEMPLATE_CLIENTS
+                        .map((c) => `<button type="button" data-prev-target="${c}" class="h-8 rounded-md border px-3 text-xs font-medium uppercase transition"
+                          style="${draft.previewTarget === c ? 'background-color: var(--accent-tint); border-color: var(--accent-primary); color: var(--accent-primary);' : 'background-color: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-secondary);'}">${c}</button>`)
                         .join('')}
                   </div>
-                  ${draft.sourceError ? `<span class="text-xs" style="color: var(--status-danger);">${esc(draft.sourceError)}</span>` : ''}
+                  <div class="flex flex-wrap items-center gap-2">
+                    <select data-prev-source class="input-base h-8 px-2.5 text-xs">
+                      <option value="" ${draft.previewSource === '' ? 'selected' : ''}>节点源：内置示例节点 (5)</option>
+                      ${savedSubs.map((s) => `<option value="subscription:${esc(s.id)}" ${draft.previewSource === `subscription:${s.id}` ? 'selected' : ''}>订阅：${esc(s.name)}</option>`).join('')}
+                      ${savedCols.map((c) => `<option value="collection:${esc(c.id)}" ${draft.previewSource === `collection:${c.id}` ? 'selected' : ''}>组合：${esc(c.name)}</option>`).join('')}
+                    </select>
+                    <label class="flex cursor-pointer items-center gap-1.5 text-xs" style="color: var(--text-secondary);">
+                      <input type="checkbox" data-prev-expand ${draft.previewExpand ? 'checked' : ''} class="accent-indigo-600" />
+                      <span>展开规则</span>
+                    </label>
+                    <button type="button" data-prev-run ${draft.previewLoading ? 'disabled' : ''} class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">
+                      ${icon('refresh', `h-3.5 w-3.5 ${draft.previewLoading ? 'animate-spin' : ''}`)}<span>${draft.previewLoading ? '生成中...' : '刷新预览'}</span>
+                    </button>
+                    ${previewContent ? renderCopyButton(previewContent, '复制配置') : ''}
+                  </div>
                 </div>
-                <textarea rows="14" data-src-text class="input-base mono w-full px-3 py-2.5 text-[12.5px] leading-relaxed">${esc(draft.sourceText)}</textarea>
+                ${res ? `
+                <div class="flex flex-wrap items-center gap-3 text-xs tabular-nums" style="color: var(--text-secondary);">
+                  <span>目标：<strong style="color: var(--text-primary);">${esc(String(res.target || draft.previewTarget).toUpperCase())}</strong></span>
+                  <span>·</span>
+                  <span>节点 ${res.proxy_count ?? 0}</span>
+                  <span>·</span>
+                  <span>策略组 ${res.group_count ?? 0}</span>
+                  <span>·</span>
+                  <span>规则 ${res.rule_count ?? 0}</span>
+                </div>` : ''}
+                ${draft.previewError
+                    ? `<div class="rounded-lg border px-3.5 py-2.5 text-xs" style="background-color: var(--status-danger-soft); border-color: rgba(244, 63, 94, 0.35); color: var(--status-danger);">预览生成失败：${esc(draft.previewError)}</div>`
+                    : ''}
+                <pre class="mono max-h-[640px] min-h-[360px] overflow-auto rounded-lg border p-3.5 text-[12.5px] leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle); color: ${previewContent ? 'var(--text-primary)' : 'var(--text-muted)'};">${esc(draft.previewLoading && !previewContent ? '正在根据当前草稿生成配置预览...' : (previewContent || '点击「刷新预览」查看最终生成的客户端配置'))}</pre>
               </div>
             `;
             }
@@ -468,7 +523,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                 { id: 'groups', label: `策略组 (${groups.length})` },
                 { id: 'rulesets', label: `规则集 (${rulesets.length})` },
                 { id: 'templates', label: '基础模板' },
-                { id: 'source', label: '源码视图' },
+                { id: 'preview', label: '配置预览' },
             ]
                 .map((t) => `<button type="button" data-ptab="${t.id}" data-active="${draft.activeTab === t.id ? 'true' : 'false'}" class="tab-underline focus-ring">${t.label}</button>`)
                 .join('')}
@@ -483,40 +538,55 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
             </div>
           `;
 
+            bindCopyButtons(hostEl);
+            const runPreview = async (manual = false) => {
+                if (!draft || draft.previewLoading)
+                    return;
+                draft.previewLoading = true;
+                draft.previewError = '';
+                renderEditor();
+                try {
+                    const [resType, resId] = draft.previewSource ? draft.previewSource.split(':') : ['', ''];
+                    const res = await api.previewProfile({
+                        profile: {
+                            ...draft.profile,
+                            name: draft.name.trim() || draft.profile.name || 'Preview',
+                        },
+                        target: draft.previewTarget,
+                        resource_type: resType || undefined,
+                        resource_id: resId || undefined,
+                        expand_rules: draft.previewExpand,
+                    });
+                    if (!draft)
+                        return;
+                    draft.previewResult = res;
+                    if (manual) {
+                        ctx.toast(`已刷新 ${String(res.target || draft.previewTarget).toUpperCase()} 配置预览`);
+                    }
+                }
+                catch (err) {
+                    if (!draft)
+                        return;
+                    draft.previewError = err instanceof Error ? err.message : '无法生成预览，请检查规则或模板格式';
+                }
+                finally {
+                    if (draft) {
+                        draft.previewLoading = false;
+                        renderEditor();
+                    }
+                }
+            };
             hostEl.querySelector('[data-p-name]')?.addEventListener('input', (e) => {
                 draft.name = e.target.value;
             });
             hostEl.querySelectorAll('[data-ptab]').forEach((b) => {
                 b.addEventListener('click', () => {
                     const nextTab = b.dataset.ptab;
-                    if (draft.activeTab === 'source' && nextTab !== 'source') {
-                        try {
-                            const parsed = draft.sourceFormat === 'json'
-                                ? JSON.parse(draft.sourceText)
-                                : yaml.load(draft.sourceText);
-                            if (!parsed || typeof parsed !== 'object') {
-                                draft.sourceError = '源码解析为空或格式无效';
-                                renderEditor();
-                                return;
-                            }
-                            draft.profile = {
-                                name: parsed.name || draft.name,
-                                groups: Array.isArray(parsed.groups) ? parsed.groups : [],
-                                rulesets: Array.isArray(parsed.rulesets) ? parsed.rulesets : [],
-                                base_templates: parsed.base_templates || {},
-                            };
-                            draft.sourceError = '';
-                        }
-                        catch (err) {
-                            draft.sourceError = err instanceof Error ? err.message : '源码格式错误';
-                            renderEditor();
-                            return;
-                        }
-                    }
-                    else if (nextTab === 'source') {
-                        syncSourceFromDraft();
-                    }
                     draft.activeTab = nextTab;
+                    if (nextTab === 'preview') {
+                        runPreview();
+                        return;
+                    }
                     renderEditor();
                 });
             });
@@ -750,6 +820,79 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                     renderEditor();
                 });
             });
+            hostEl.querySelector('[data-tpl-sync]')?.addEventListener('click', () => {
+                const srcClient = draft.selectedClient;
+                const srcText = (draft.profile.base_templates?.[srcClient] || '').trim();
+                if (!srcText) {
+                    return ctx.toast(`当前 ${srcClient.toUpperCase()} 基础模板为空`, true);
+                }
+                let common;
+                try {
+                    common = extractCommonTemplateConfig(srcClient, srcText);
+                }
+                catch (err) {
+                    return ctx.toast(err instanceof Error ? err.message : '模板解析失败', true);
+                }
+                if (common.dns.length === 0 && common.ipv6 === null && common.logLevel === null) {
+                    return ctx.toast(`未在 ${srcClient.toUpperCase()} 模板中检测到可同步的 DNS、IPv6 或日志级别配置`, true);
+                }
+                const targetClients = TEMPLATE_CLIENTS.filter((c) => c !== srcClient);
+                const summaryParts = [];
+                if (common.dns.length > 0)
+                    summaryParts.push(`<div><span style="color: var(--text-secondary);">DNS 服务器：</span><code class="mono">${esc(common.dns.join(', '))}</code></div>`);
+                if (common.ipv6 !== null)
+                    summaryParts.push(`<div><span style="color: var(--text-secondary);">IPv6：</span><code class="mono">${common.ipv6 ? '开启 (true)' : '关闭 (false)'}</code></div>`);
+                if (common.logLevel)
+                    summaryParts.push(`<div><span style="color: var(--text-secondary);">日志级别：</span><code class="mono">${esc(common.logLevel)}</code></div>`);
+                openModal({
+                    title: `将 ${srcClient.toUpperCase()} 通用配置同步到其他平台`,
+                    maxWidth: 'max-w-lg',
+                    bodyHtml: `
+                      <div class="space-y-4">
+                        <div class="space-y-1.5 rounded-lg border p-3 text-xs leading-relaxed" style="background-color: var(--bg-recessed); border-color: var(--border-subtle);">
+                          ${summaryParts.join('')}
+                        </div>
+                        <div class="space-y-2">
+                          <div class="text-xs font-medium" style="color: var(--text-secondary);">选择同步目标平台</div>
+                          <div class="grid grid-cols-3 gap-2">
+                            ${targetClients
+                                .map((c) => `
+                              <label class="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium uppercase transition" style="background-color: var(--bg-elevated); border-color: var(--border-subtle);">
+                                <input type="checkbox" data-sync-target="${c}" checked class="accent-indigo-600" />
+                                <span>${c}</span>
+                              </label>`)
+                                .join('')}
+                          </div>
+                        </div>
+                        <div class="text-[11px] leading-relaxed" style="color: var(--text-muted);">
+                          仅同步 DNS、IPv6、日志级别等通用项，保留各平台独有配置（如 TUN、Inbound、Rewrite）。
+                        </div>
+                      </div>
+                    `,
+                    footerHtml: `
+                      <button type="button" data-sync-cancel class="btn-secondary focus-ring h-9 px-4 text-xs font-medium">取消</button>
+                      <button type="button" data-sync-ok class="btn-primary focus-ring h-9 px-4 text-xs font-medium">确认同步</button>
+                    `,
+                    onMount: (mBody, mFooter, close) => {
+                        mFooter.querySelector('[data-sync-cancel]')?.addEventListener('click', close);
+                        mFooter.querySelector('[data-sync-ok]')?.addEventListener('click', () => {
+                            const selected = Array.from(mBody.querySelectorAll('[data-sync-target]:checked')).map((el) => el.dataset.syncTarget);
+                            if (selected.length === 0) {
+                                return ctx.toast('请至少选择一个目标平台', true);
+                            }
+                            const nextTemplates = { ...(draft.profile.base_templates || {}) };
+                            for (const t of selected) {
+                                const base = (nextTemplates[t] || '').trim() ? nextTemplates[t] : BASE_TEMPLATE_PRESETS[t] || '';
+                                nextTemplates[t] = applyCommonTemplateConfig(t, base, common);
+                            }
+                            draft.profile.base_templates = nextTemplates;
+                            close();
+                            renderEditor();
+                            ctx.toast(`已将 ${srcClient.toUpperCase()} 通用配置同步至 ${selected.map((s) => s.toUpperCase()).join('、')}`);
+                        });
+                    },
+                });
+            });
             hostEl.querySelector('[data-tpl-fill]')?.addEventListener('click', () => {
                 draft.profile.base_templates = {
                     ...(draft.profile.base_templates || {}),
@@ -762,6 +905,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                 const next = { ...(draft.profile.base_templates || {}) };
                 delete next[draft.selectedClient];
                 draft.profile.base_templates = next;
+                ctx.toast('已清空当前模板（保存时留空将自动补全默认模板）');
                 renderEditor();
             });
             hostEl.querySelector('[data-tpl-body]')?.addEventListener('input', (e) => {
@@ -771,17 +915,23 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                 };
             });
 
-            // Source events
-            hostEl.querySelectorAll('[data-src-fmt]').forEach((b) => {
+            // Preview events
+            hostEl.querySelectorAll('[data-prev-target]').forEach((b) => {
                 b.addEventListener('click', () => {
-                    draft.sourceFormat = b.dataset.srcFmt;
-                    syncSourceFromDraft();
-                    renderEditor();
+                    draft.previewTarget = b.dataset.prevTarget || 'mihomo';
+                    runPreview();
                 });
             });
-            hostEl.querySelector('[data-src-text]')?.addEventListener('input', (e) => {
-                draft.sourceText = e.target.value;
-                draft.sourceError = '';
+            hostEl.querySelector('[data-prev-source]')?.addEventListener('change', (e) => {
+                draft.previewSource = e.target.value || '';
+                runPreview();
+            });
+            hostEl.querySelector('[data-prev-expand]')?.addEventListener('change', (e) => {
+                draft.previewExpand = e.target.checked;
+                runPreview();
+            });
+            hostEl.querySelector('[data-prev-run]')?.addEventListener('click', () => {
+                runPreview(true);
             });
 
             // Cancel & Save
@@ -796,18 +946,7 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                     return;
                 if (!draft.name.trim())
                     return ctx.toast('请填写规则方案名称', true);
-                let finalProfile = { ...draft.profile, name: draft.name.trim() };
-                if (draft.activeTab === 'source') {
-                    try {
-                        const parsed = draft.sourceFormat === 'json'
-                            ? JSON.parse(draft.sourceText)
-                            : yaml.load(draft.sourceText);
-                        finalProfile = { ...parsed, name: draft.name.trim() };
-                    }
-                    catch (err) {
-                        return ctx.toast(`源码格式错误：${err instanceof Error ? err.message : '无法解析'}`, true);
-                    }
-                }
+                const finalProfile = { ...draft.profile, name: draft.name.trim() };
                 saveBtn.disabled = true;
                 saveBtn.textContent = '保存中...';
                 try {
@@ -1023,6 +1162,9 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                     <button type="button" data-p-toggle="${esc(p.id)}" class="btn-secondary focus-ring inline-flex h-8 items-center gap-1.5 px-3 text-xs font-medium">
                       ${icon('edit', 'h-3.5 w-3.5')}<span>${isExpanded ? '收起' : '编辑'}</span>
                     </button>
+                    <button type="button" data-p-clone="${esc(p.id)}" title="复制方案" aria-label="复制方案" class="icon-btn focus-ring">
+                      ${icon('copy', 'h-3.5 w-3.5')}
+                    </button>
                     <button type="button" data-p-del="${esc(p.id)}" title="删除" aria-label="删除" class="icon-btn icon-btn-danger focus-ring">
                       ${icon('trash', 'h-3.5 w-3.5')}
                     </button>
@@ -1059,6 +1201,13 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
                     openInlineEditor(p);
             });
         });
+        region.querySelectorAll('[data-p-clone]').forEach((b) => {
+            b.addEventListener('click', () => {
+                const p = items.find((x) => x.id === b.dataset.pClone);
+                if (p)
+                    openCloneEditor(p);
+            });
+        });
         region.querySelectorAll('[data-p-del]').forEach((b) => {
             b.addEventListener('click', () => {
                 const p = items.find((x) => x.id === b.dataset.pDel);
@@ -1086,14 +1235,18 @@ export function mountProfilesPage(container, ctx, autoOpenImport = false) {
         loading = true;
         render();
         try {
-            const [res, rsList] = await Promise.all([
+            const [res, rsList, subList, colList] = await Promise.all([
                 api.listProfiles(),
                 api.listRulesets().catch(() => []),
+                api.listSubscriptions().catch(() => []),
+                api.listCollections().catch(() => []),
             ]);
             if (ctx.isAlive && !ctx.isAlive())
                 return;
             items = res;
             savedRulesets = rsList;
+            savedSubs = subList;
+            savedCols = colList;
         }
         catch (err) {
             if (ctx.isAlive && !ctx.isAlive())

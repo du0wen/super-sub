@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-20
+
+### Added
+- Live client config preview endpoint (`POST /api/v1/profiles/preview`) and「配置预览」tab in the routing profile editor (replacing the internal IR source view), supporting `mihomo` / `singbox` / `surge` / `quanx` previews against real subscriptions/collections or built-in sample nodes.
+- One-click「复制方案」(clone profile) action on routing profile cards (`web/pages/profiles.js`).
+- Cross-client base template sync (`web/core/template_sync.js`,「同步到其他平台」) for DNS, IPv6, and log-level across `mihomo` / `singbox` / `surge` / `quanx`, with `#policy` suffix stripping, `dhcp://` filtering, and QuanX DoH bootstrap fallback (`server=223.5.5.5`).
+
+### Fixed
+- Added `?nocache=true` cache-bypass support to `POST /api/v1/rulesets/{id}/preview` and `POST /api/v1/subscriptions/{id}/preview`, plus explicit success/error toast feedback on manual refresh, converter file download, template clear, and manual profile preview refresh.
+
 ## [0.1.7] - 2026-12-17
 
 ### Added
@@ -79,7 +89,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero-build native ES Module Web Console (`web/`) with interactive OpenAPI 3.1 documentation viewer.
 - Concurrent HTTP fetcher with SSRF protection, `singleflight` deduplication, and TTL caching.
 
-[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.7...HEAD
+[Unreleased]: https://github.com/du0wen/super-sub/compare/v0.1.8...HEAD
+[0.1.8]: https://github.com/du0wen/super-sub/compare/v0.1.7...v0.1.8
 [0.1.7]: https://github.com/du0wen/super-sub/compare/v0.1.6...v0.1.7
 [0.1.6]: https://github.com/du0wen/super-sub/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/du0wen/super-sub/compare/v0.1.4...v0.1.5

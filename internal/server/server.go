@@ -104,6 +104,7 @@ func NewRouter(cfg config.Config, convertSvc *service.ConvertService, statefulSv
 			api.Post("/profiles", adminH.CreateProfile)
 			api.Post("/profiles/import", adminH.ImportProfile)
 			api.Post("/profiles/import-acl4ssr", adminH.ImportACL4SSR)
+			api.Post("/profiles/preview", adminH.PreviewProfile)
 			api.Get("/profiles/{id}", adminH.GetProfile)
 			api.Put("/profiles/{id}", adminH.UpdateProfile)
 			api.Delete("/profiles/{id}", adminH.DeleteProfile)

@@ -75,7 +75,7 @@ export function mountRulesetsPage(container, ctx) {
         fetchingIds.add(rs.id);
         renderList();
         try {
-            const data = await api.previewRuleset(rs.id);
+            const data = await api.previewRuleset(rs.id, force);
             if (ctx.isAlive && !ctx.isAlive())
                 return;
             previewCache[rs.id] = {
@@ -84,16 +84,23 @@ export function mountRulesetsPage(container, ctx) {
                 fetched_at: Date.now(),
             };
             savePreviewCache(previewCache);
+            if (force) {
+                ctx.toast(`已刷新「${rs.name}」，共 ${data.count || 0} 条规则`);
+            }
         }
         catch (err) {
             if (ctx.isAlive && !ctx.isAlive())
                 return;
+            const errMsg = err instanceof Error ? err.message : '网络请求失败';
+            if (force) {
+                ctx.toast(`刷新「${rs.name}」失败：${errMsg}`, true);
+            }
             if (!cached?.previewText) {
                 previewCache[rs.id] = {
                     count: 0,
                     previewText: '',
                     fetched_at: Date.now(),
-                    error: err instanceof Error ? err.message : '获取失败',
+                    error: errMsg,
                 };
             }
         }

@@ -212,7 +212,7 @@ export const api = {
         body: JSON.stringify(sub),
     }),
     deleteSubscription: (id) => request('/api/v1/subscriptions/' + id, { method: 'DELETE' }),
-    previewSubscription: (id) => request(`/api/v1/subscriptions/${id}/preview`, {
+    previewSubscription: (id, noCache = false) => request(`/api/v1/subscriptions/${id}/preview${noCache ? '?nocache=true' : ''}`, {
         method: 'POST',
     }),
     listCollections: () => request('/api/v1/collections'),
@@ -248,7 +248,7 @@ export const api = {
         body: JSON.stringify(rs),
     }),
     deleteRuleset: (id) => request('/api/v1/rulesets/' + id, { method: 'DELETE' }),
-    previewRuleset: (id) => request(`/api/v1/rulesets/${id}/preview`, { method: 'POST' }),
+    previewRuleset: (id, noCache = false) => request(`/api/v1/rulesets/${id}/preview${noCache ? '?nocache=true' : ''}`, { method: 'POST' }),
     listProfiles: () => request('/api/v1/profiles'),
     createProfile: (prof) => request('/api/v1/profiles', {
         method: 'POST',
@@ -263,6 +263,10 @@ export const api = {
         body: JSON.stringify(payload),
     }),
     importACL4SSR: (payload) => request('/api/v1/profiles/import-acl4ssr', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+    }),
+    previewProfile: (payload) => request('/api/v1/profiles/preview', {
         method: 'POST',
         body: JSON.stringify(payload),
     }),

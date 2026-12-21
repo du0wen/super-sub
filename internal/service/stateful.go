@@ -21,6 +21,7 @@ import (
 	"super-sub/internal/pipeline/filter"
 	"super-sub/internal/pipeline/operator"
 	"super-sub/internal/producer"
+	"super-sub/internal/producer/opts"
 	"super-sub/internal/profile"
 	"super-sub/internal/ruleset"
 	"super-sub/internal/store"
@@ -223,14 +224,14 @@ func (s *StatefulService) DeleteRuleset(ctx context.Context, id string) error {
 	return s.store.DeleteRuleset(ctx, id)
 }
 
-func (s *StatefulService) PreviewRuleset(ctx context.Context, id string) (RulesetPreviewResult, error) {
+func (s *StatefulService) PreviewRuleset(ctx context.Context, id string, noCache bool) (RulesetPreviewResult, error) {
 	rs, err := s.store.GetRuleset(ctx, id)
 	if err != nil {
 		return RulesetPreviewResult{}, err
 	}
 	var base []model.Rule
 	if rs.SourceType == "remote" {
-		res, err := s.fetcher.Fetch(ctx, rs.URL, fetcher.FetchOptions{})
+		res, err := s.fetcher.Fetch(ctx, rs.URL, fetcher.FetchOptions{NoCache: noCache})
 		if err != nil {
 			return RulesetPreviewResult{}, fmt.Errorf("fetch ruleset %q: %w", rs.URL, err)
 		}
@@ -351,6 +352,111 @@ func (s *StatefulService) ImportProfile(ctx context.Context, name, rawContent, s
 // ImportACL4SSRProfile compiles an ACL4SSR .ini (from raw text or remote URL) into a native Profile and persists it.
 func (s *StatefulService) ImportACL4SSRProfile(ctx context.Context, name, rawINI, iniURL string) (store.SavedProfile, error) {
 	return s.ImportProfile(ctx, name, rawINI, iniURL, "acl4ssr", false)
+}
+
+type ProfilePreviewRequest struct {
+	Profile      model.Profile `json:"profile"`
+	Target       string        `json:"target"`
+	ResourceType string        `json:"resource_type,omitempty"`
+	ResourceID   string        `json:"resource_id,omitempty"`
+	ExpandRules  *bool         `json:"expand_rules,omitempty"`
+}
+
+type ProfilePreviewResult struct {
+	Target      string `json:"target"`
+	ContentType string `json:"content_type"`
+	ProxyCount  int    `json:"proxy_count"`
+	GroupCount  int    `json:"group_count"`
+	RuleCount   int    `json:"rule_count"`
+	Content     string `json:"content"`
+}
+
+func samplePreviewProxies() []model.Proxy {
+	return []model.Proxy{
+		{Name: "🇭🇰 香港-01", Type: model.TypeSS, Server: "198.51.100.1", Port: 8388, Cipher: "aes-128-gcm", Password: "sample-password"},
+		{Name: "🇨🇳 台湾-01", Type: model.TypeSS, Server: "198.51.100.2", Port: 8388, Cipher: "aes-128-gcm", Password: "sample-password"},
+		{Name: "🇯🇵 日本-01", Type: model.TypeSS, Server: "198.51.100.3", Port: 8388, Cipher: "aes-128-gcm", Password: "sample-password"},
+		{Name: "🇸🇬 新加坡-01", Type: model.TypeSS, Server: "198.51.100.4", Port: 8388, Cipher: "aes-128-gcm", Password: "sample-password"},
+		{Name: "🇺🇲 美国-01", Type: model.TypeSS, Server: "198.51.100.5", Port: 8388, Cipher: "aes-128-gcm", Password: "sample-password"},
+	}
+}
+
+// PreviewProfile renders an unsaved or saved Profile draft for a target client
+// against either a chosen subscription/collection or built-in sample nodes.
+func (s *StatefulService) PreviewProfile(ctx context.Context, req ProfilePreviewRequest) (ProfilePreviewResult, error) {
+	if s.profileEngine == nil {
+		return ProfilePreviewResult{}, fmt.Errorf("profile engine is not configured")
+	}
+	target := strings.TrimSpace(req.Target)
+	if target == "" {
+		target = "mihomo"
+	}
+	prod, err := s.producers.Get(target)
+	if err != nil {
+		return ProfilePreviewResult{}, err
+	}
+
+	var proxies []model.Proxy
+	resID := strings.TrimSpace(req.ResourceID)
+	resType := strings.TrimSpace(req.ResourceType)
+	switch {
+	case resID != "" && resType == "collection":
+		col, err := s.store.GetCollection(ctx, resID)
+		if err != nil {
+			return ProfilePreviewResult{}, err
+		}
+		_, proxies, _, err = s.resolveCollectionProxies(ctx, col, false)
+		if err != nil {
+			return ProfilePreviewResult{}, err
+		}
+	case resID != "":
+		sub, err := s.store.GetSubscription(ctx, resID)
+		if err != nil {
+			return ProfilePreviewResult{}, err
+		}
+		raw, _, err := s.fetchAndParseSub(ctx, sub, false)
+		if err != nil {
+			return ProfilePreviewResult{}, err
+		}
+		chain, err := s.buildOperatorChain(sub.Operators)
+		if err != nil {
+			return ProfilePreviewResult{}, err
+		}
+		proxies, err = chain.Run(ctx, raw)
+		if err != nil {
+			return ProfilePreviewResult{}, err
+		}
+	default:
+		proxies = samplePreviewProxies()
+	}
+
+	expandRules := true
+	if req.ExpandRules != nil {
+		expandRules = *req.ExpandRules
+	}
+	resolved, err := s.profileEngine.Resolve(ctx, req.Profile, proxies, profile.ResolveOptions{
+		ExpandRules:   expandRules,
+		MaxRulesets:   s.profileCfg.MaxRulesets,
+		MaxRules:      s.profileCfg.MaxRules,
+		RulesetLookup: s.lookupSavedRuleset,
+	})
+	if err != nil {
+		return ProfilePreviewResult{}, err
+	}
+	out, err := prod.Produce(proxies, opts.ProduceOptions{
+		Profile: resolved,
+	})
+	if err != nil {
+		return ProfilePreviewResult{}, err
+	}
+	return ProfilePreviewResult{
+		Target:      prod.Name(),
+		ContentType: prod.ContentType(),
+		ProxyCount:  len(proxies),
+		GroupCount:  len(resolved.Groups),
+		RuleCount:   len(resolved.Rules),
+		Content:     string(out),
+	}, nil
 }
 
 func (s *StatefulService) persistAndMergeImportedRulesets(ctx context.Context, refs []model.RulesetRef) ([]model.RulesetRef, error) {
@@ -497,12 +603,12 @@ func (s *StatefulService) DeleteShareToken(ctx context.Context, id string) error
 // --- Preview & Share Resolution ---
 
 // PreviewSubscription fetches/parses a subscription and runs its operator pipeline.
-func (s *StatefulService) PreviewSubscription(ctx context.Context, id string) (PreviewResult, error) {
+func (s *StatefulService) PreviewSubscription(ctx context.Context, id string, noCache bool) (PreviewResult, error) {
 	sub, err := s.store.GetSubscription(ctx, id)
 	if err != nil {
 		return PreviewResult{}, err
 	}
-	rawProxies, subInfo, err := s.fetchAndParseSub(ctx, sub, false)
+	rawProxies, subInfo, err := s.fetchAndParseSub(ctx, sub, noCache)
 	if err != nil {
 		return PreviewResult{}, err
 	}

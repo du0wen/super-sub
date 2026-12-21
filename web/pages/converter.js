@@ -351,7 +351,9 @@ export function mountConverterPage(container, ctx) {
             if (!previewBody)
                 return;
             const ext = target === 'singbox' || target === 'json' ? 'json' : target === 'surge' || target === 'quanx' ? 'conf' : 'yaml';
-            downloadText(`super-sub-${target}.${ext}`, previewBody);
+            const filename = `super-sub-${target}.${ext}`;
+            downloadText(filename, previewBody);
+            ctx.toast(`已下载 ${filename}`);
         });
     };
     render();

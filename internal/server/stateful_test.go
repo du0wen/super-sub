@@ -458,3 +458,101 @@ func TestImportProfileSaveRulesetsAndMerge(t *testing.T) {
 		}
 	}
 }
+
+func TestPreviewProfile(t *testing.T) {
+	subSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("ss://YWVzLTEyOC1nY206cGFzcw@198.51.100.10:8388#HK-Real-01\n"))
+	}))
+	defer subSrv.Close()
+
+	dbPath := filepath.Join(t.TempDir(), "profile-preview.db")
+	st, err := sqlite.Open(dbPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	cfg := config.Default()
+	cfg.Mode = "full"
+	cfg.APIToken = "super-secret"
+	cfg.Fetcher.AllowPrivateIP = true
+	cfg.Fetcher.Timeout = 5 * time.Second
+
+	fc, err := fetcher.NewClient(cfg.Fetcher, cfg.Cache)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := producer.NewRegistry()
+	profEngine := profile.NewEngine(fc, cfg.Cache.RulesetTTL)
+	jsSB := jsruntime.NewSandbox(cfg.JS.Timeout)
+
+	convertSvc := service.NewConvertService(fc, reg, profEngine, profile.NewPongo2Renderer(), jsSB, cfg.Profile)
+	statefulSvc := service.NewStatefulService(st, fc, reg, profEngine, jsSB, cfg.Profile)
+	router := server.NewRouter(cfg, convertSvc, statefulSvc)
+
+	doAdmin := func(method, path string, payload any) *httptest.ResponseRecorder {
+		var body bytes.Buffer
+		if payload != nil {
+			_ = json.NewEncoder(&body).Encode(payload)
+		}
+		req := httptest.NewRequest(method, path, &body)
+		req.Header.Set("X-API-Token", "super-secret")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	subRec := doAdmin(http.MethodPost, "/api/v1/subscriptions", store.Subscription{
+		Name:       "RealSub",
+		SourceType: "remote",
+		URL:        subSrv.URL,
+	})
+	var sub store.Subscription
+	_ = json.Unmarshal(subRec.Body.Bytes(), &sub)
+
+	sampleProf := map[string]any{
+		"name": "PreviewDraft",
+		"groups": []map[string]any{
+			{"name": "Proxy", "type": "select", "proxies": []string{"HK", "DIRECT"}},
+			{"name": "HK", "type": "url-test", "filter": "香港|HK", "url": "http://www.gstatic.com/generate_204", "interval": 300},
+		},
+		"rulesets": []map[string]any{
+			{"group": "DIRECT", "source": "GEOIP,CN", "format": "inline"},
+			{"group": "Proxy", "source": "MATCH", "format": "inline"},
+		},
+		"base_templates": map[string]string{
+			"quanx": "[general]\nserver_check_url=http://www.gstatic.com/generate_204\n\n[dns]\nserver=223.5.5.5",
+		},
+	}
+
+	// 1. Built-in sample nodes -> quanx
+	rec1 := doAdmin(http.MethodPost, "/api/v1/profiles/preview", map[string]any{
+		"profile": sampleProf,
+		"target":  "quanx",
+	})
+	if rec1.Code != http.StatusOK {
+		t.Fatalf("preview with sample nodes failed: %d %s", rec1.Code, rec1.Body.String())
+	}
+	var res1 service.ProfilePreviewResult
+	_ = json.Unmarshal(rec1.Body.Bytes(), &res1)
+	if res1.ProxyCount != 5 || res1.GroupCount != 2 || !strings.Contains(res1.Content, "[server_local]") || !strings.Contains(res1.Content, "[policy]") {
+		t.Fatalf("unexpected sample preview result: %+v", res1)
+	}
+
+	// 2. Real subscription -> mihomo
+	rec2 := doAdmin(http.MethodPost, "/api/v1/profiles/preview", map[string]any{
+		"profile":       sampleProf,
+		"target":        "mihomo",
+		"resource_type": "subscription",
+		"resource_id":   sub.ID,
+	})
+	if rec2.Code != http.StatusOK {
+		t.Fatalf("preview with real subscription failed: %d %s", rec2.Code, rec2.Body.String())
+	}
+	var res2 service.ProfilePreviewResult
+	_ = json.Unmarshal(rec2.Body.Bytes(), &res2)
+	if res2.ProxyCount != 1 || !strings.Contains(res2.Content, "HK-Real-01") {
+		t.Fatalf("unexpected subscription preview result: %+v", res2)
+	}
+}
